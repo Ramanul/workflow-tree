@@ -60,13 +60,13 @@ is updated; the app then says how many it could not read. Built and checked with
 
 ## Themes
 
-Deep sea, Light of Ra, Alien mind, Embroidery, Beyond, Plain and High contrast. The first five are drawn live by the
+Deep sea, Light of Ra, Alien mind, Hologram, Beyond, Plain and High contrast. The first five are drawn live by the
 graphics card. Colours keep their meaning in all of them: blue works, green worked, yellow waits, red is an error.
 
 | | |
 | --- | --- |
 | ![Light of Ra](docs/light-of-ra.png) | ![Alien mind](docs/alien-mind.png) |
-| ![Embroidery](docs/embroidery.png) | ![Beyond](docs/beyond.png) |
+| ![Hologram](docs/hologram.png) | ![Beyond](docs/beyond.png) |
 
 ## Known limits
 

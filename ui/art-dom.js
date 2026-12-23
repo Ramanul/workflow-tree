@@ -19,12 +19,12 @@
     const own = st === 'running' ? flowOf(el) : '';
     if ((el.__flow || '') !== own && el.style) { el.__flow = own; if (own) el.style.setProperty('--flow', own); else el.style.removeProperty('--flow'); }
     const rgb = own ? own : has(el, 'tone-orphan') ? C.violet : { running: C.work, ok: C.ok, fail: C.fail, pending: C.warn, idle: C.idle }[st];
-    const pick = has(el, 'is-selected', 'is-highlighted', 'is-related'), q = own ? g.WTFlow.look(own) : null; // its frame answers when its pulse arrives
-    return F(rgb, pick ? 1 : { running: q ? 0.2 + 0.25 * q.energy + 0.4 * q.arrive : 0.5, ok: 0.42, fail: 0.8, pending: 0.55, idle: 0.2 }[st], pick ? 6.5 : 5, { r: 10, sway: 1.3, dim: has(el, 'is-dimmed') ? 0.65 : 0, knot: { at: 'left', state: st, r: 11 } });
+    const pick = has(el, 'is-selected', 'is-highlighted', 'is-related'), q = own ? g.WTFlow.look(own) : null; // its frame lights up with its thread
+    return F(rgb, pick ? 1 : { running: q ? 0.2 + 0.25 * q.energy + 0.4 * q.flare : 0.5, ok: 0.42, fail: 0.8, pending: 0.55, idle: 0.2 }[st], pick ? 6.5 : 5, { r: 10, sway: 1.3, dim: has(el, 'is-dimmed') ? 0.65 : pick || !g.WTView ? 0 : 1 - g.WTView.fade(has(el, 'is-contention') ? 'fail' : st), knot: { at: 'left', state: st, r: 11 } });
   };
   const lock = (el) => {
     const st = has(el, 'is-free') ? 'ok' : has(el, 'is-busy', 'is-stale') ? 'warn' : has(el, 'is-fail', 'is-contention') ? 'fail' : 'idle';
-    return F({ ok: C.ok, warn: C.warn, fail: C.fail, idle: C.idle }[st], st === 'idle' ? 0.2 : 0.5, 3, { r: 8, knot: { at: '.forest-lock-dot', state: st, r: 7.5 } });
+    return F({ ok: C.ok, warn: C.warn, fail: C.fail, idle: C.idle }[st], st === 'idle' ? 0.2 : 0.5, 3, { r: 8, dim: g.WTView ? 1 - g.WTView.fade(has(el, 'is-busy') ? 'busy' : st) : 0, knot: { at: '.forest-lock-dot', state: st, r: 7.5 } });
   };
   const pressed = (el) => has(el, 'active') || el.getAttribute('aria-pressed') === 'true';
   const button = (el) => F(pressed(el) ? C.cyan : C.soft, pressed(el) ? 0.95 : 0.22, pressed(el) ? 3.6 : 2.6, { r: 99, flow: false });
@@ -79,7 +79,7 @@
     let x = r.left, y = r.top + r.height / 2;
     if (q.knot.at === 'right') x = r.right - q.knot.r - 8;
     else if (q.knot.at !== 'left') { const d = el.querySelector(q.knot.at); if (!d) return; const b = d.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
-    A.node({ id: 'dom:' + (el.dataset.runId || el.dataset.lockId || el.id || el.className), x, y, r: q.knot.r * knotK * (lit ? 1.15 : 1), rgb: q.rgb, state: q.knot.state, dt: 16, seed: sd, kind: q.knot.r > 10 ? 1 : 2, dim: q.dim || 0 });
+    A.node({ see: 1 - (q.dim || 0), id: 'dom:' + (el.dataset.runId || el.dataset.lockId || el.id || el.className), name: el.textContent.replace(/[\d\s]+/g, ' ').slice(0, 160) + ' ' + el.className, x, y, r: q.knot.r * knotK * (lit ? 1.15 : 1), rgb: q.rgb, state: q.knot.state, dt: 16, seed: sd, kind: q.knot.r > 10 ? 1 : 2, dim: q.dim || 0 });
   }
 
   // Called once per frame, before the 3D layer draws. now = ms.

@@ -22,35 +22,32 @@ float lin(float d,float w){return smoothstep(w,0.,abs(d));}
   // nod = node; q in radii, y down. Colours are premultiplied; alpha 0 = pure light.
   const T = {};
 
-  // 1. Romanian blouse: embroidery on dark cloth. Trunk = stitched cord, branches = twisted yarn, nodes = rosettes.
-  T.ie = {
-    bob: 'abs(q.x)+abs(q.y)', vant: 0.6, gros: 1.22,
+  // 1. Hologram: geometry carries the news. Every step and every tool has its own 3D form; its state deforms that form
+  // (folded flat = nothing to do, unfolded and flowing = works, strained = warning, cut open = failed).
+  T.holo = {
+    bob: 'length(q)', vant: 0.8, gros: 1, forme: true, particule: 0,
     glsl: `
-float romb(vec2 c,float p){vec2 m=abs(vec2(mod(c.x+p*.5,p)-p*.5,mod(c.y+p*.5,p)-p*.5));return m.x+m.y;}
-vec3 motiv(vec2 c,out float on){float d=romb(c,14.);float e=romb(c+7.,14.);on=0.;vec3 k=vec3(0);
- if(d<1.5){k=pC;on=1.;}else if(d>2.5&&d<4.5){k=pA;on=1.;}else if(d>5.5&&d<6.5){k=pB;on=.8;}
- if(e<.8){k=pB;on=1.;}return k;}
-vec3 fund(vec2 p,vec2 uv){vec2 q=p+par*6.;float w=sin(q.x*1.55)*sin(q.y*1.55);float f=fbm(q*.004);
- vec3 c=mix(vec3(.030,.010,.016),vec3(.070,.020,.030),f)*(1.+.22*w);c+=vec3(.085,.030,.022)*exp(-dot(p,p)/(res.y*res.y*.16));
- vec2 cel=floor(q/5.);vec2 lc=fract(q/5.)-.5;float x=smoothstep(.20,.05,min(abs(lc.x-lc.y),abs(lc.x+lc.y)));float on;vec3 m=motiv(cel,on);
- float band=abs(abs(cel.x)-floor(res.x*.11/5.)*1.);float inb=smoothstep(8.,7.,band)*step(0.,1.);
- float lum=.12+.20*pow(.5+.5*sin(cel.y*.10-tm*.5),6.);c+=m*on*x*inb*lum;
- float on2;vec3 m2=motiv(cel*1.+vec2(0,3),on2);float jos=smoothstep(res.y*.40,res.y*.47,p.y);c+=m2*on2*x*jos*.16;return c;}
-float prof(float s,float w,float k){return k<.5?1.+.05*sin(s/w*.898):.9+.1*sin(s*.55);}
-vec4 tub(vec3 N,float v,float s,float w,vec3 col,float e,float k,float fl,float sd){vec3 K=normalize(vec3(-.45,-.6,.66));float nl=max(dot(N,K),0.),a=asin(clamp(v,-1.,1.));vec3 c;
- if(k<.5){float ce=max(3.6,w*.27);vec2 g=vec2(a*w/ce+tm*.35*step(.5,fl),s/ce);vec2 ci=floor(g),l=fract(g)-.5;float x=smoothstep(.30,.10,min(abs(l.x-l.y),abs(l.x+l.y)));float on;vec3 m=motiv(ci,on);
-  vec3 baza=vec3(.055,.018,.024);float unda=pow(.5+.5*sin(s*.045-tm*4.2),8.)*fl;vec3 fir=mix(vec3(.17,.12,.10),m,on);fir=mix(fir,col*1.2,.62*unda*e*on);
-  c=mix(baza,fir*(1.+.75*e),x)*(.24+1.1*nl)+col*x*on*e*(.05+1.2*unda)+col*pow(1.-N.z,2.6)*e*1.1;}
- else{float t=sin(s*.55+a*2.2);float f=.75+.25*sin(s*3.1+a*9.);vec3 y=mix(vec3(.80,.70,.55)*.55,col*.85,smoothstep(-.15,.15,t));c=y*f*(.18+1.05*nl)*(.45+.75*e);float u=pow(.5+.5*sin(s*.09-tm*5.),10.)*fl;c+=col*u*1.4;}
- return vec4(c,1.);}
-vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=length(q),a=atan(q.y,q.x);vec4 o=vec4(0);float run=step(2.5,st)*step(st,3.5);
- if(r<1.06){float A=a+run*tm*.35;float z=sqrt(max(0.,1.-r*r*.86));vec3 N=normalize(vec3(q*.9,z));vec3 K=normalize(vec3(-.45,-.6,.66));float nl=max(dot(N,K),0.);
-  float s8=cos(mod(A+.3927,.7854)-.3927);float s8b=cos(mod(A,.7854)-.3927);float stea=r*(s8*1.25-s8b*.42);float pet=abs(sin(A*4.));
-  float fir=.72+.28*sin(A*(ki<.5?88.:56.)+r*14.);float inel=.74+.26*sin(A*(ki<.5?120.:80.));
-  vec3 c=vec3(.055,.018,.024);c=mix(c,pB*.75*fir,smoothstep(.80,.74,r/(.55+.35*pet))*step(.30,r));c=mix(c,pA*1.1*fir,smoothstep(.03,-.03,r-(.34+.16*pet)));c=mix(c,pC*fir,smoothstep(.03,-.03,r-.17));
-  c*=mix(.62,1.,en);float rg=smoothstep(.80,.84,r)*smoothstep(1.05,1.,r);c=mix(c,col*inel*(.55+.6*en),rg);c+=col*exp(-r*r*5.)*en*(.30+.35*run*(.5+.5*sin(tm*5.+sd*9.)));c*=.32+.95*nl;c+=col*rg*en*.35;c+=vec3(1,.95,.85)*pow(max(dot(reflect(-K,N),vec3(0,0,1)),0.),22.)*.16;o=vec4(c,1.)*smoothstep(1.06,1.06-1.5*px,r);}
- float dg=step(1.,r)*smoothstep(1.34,1.28,r)*step(.0,sin(a*24.+run*tm*3.))*step(1.16,r);o.rgb+=col*dg*(.18+.55*en);return o;}`,
-    fx: `if(ty<.5){float d=length(q*vec2(.35,1.6));a=exp(-d*d*4.);k=mix(pC,vec3(1,.9,.7),.4)*.5;}else{float b=smoothstep(.95,.7,abs(q.x))*smoothstep(.16*(1.-.7*q.x),.0,abs(q.y));a=b;k=mix(vec3(1,.95,.85),k,.25)*1.3;k+=col*exp(-dot(q,q)*2.)*.6;a=max(b,exp(-dot(q,q)*3.)*.4);}`,
+vec3 fund(vec2 p,vec2 uv){vec2 q=p/res.y;vec3 c=mix(vec3(.006,.011,.022),vec3(.010,.022,.040),smoothstep(-.6,.7,q.y));
+ float y=q.y+.46,cone=.015+.055*max(0.,1.-y);c+=vec3(.020,.060,.085)*exp(-pow(q.x/(cone*4.),2.))*smoothstep(1.05,.2,y);
+ vec2 g=(p+par*5.)/26.;vec2 l=abs(fract(g)-.5);float pt=smoothstep(.06,.0,length(l-.5));c+=vec3(.10,.20,.26)*pt*(.10+.35*exp(-dot(q,q)*3.));
+ c+=vec3(.012,.010,.030)*fbm(q*2.2+4.);return c;}
+float prof(float s,float w,float k){return 1.;}
+vec3 fir3(float d,float w,vec3 c){vec3 x=vec3(d-.2,d,d+.2);return c*(exp(-x*x/(w*w))+.20*exp(-x*x/(w*w*16.)));}
+vec4 tub(vec3 N,float v,float s,float w,vec3 col,float e,float k,float fl,float sd){float d=v*w;
+ if(k>.5)return vec4(fir3(d,1.05,mix(vec3(.55,.80,.92),col,.75))*(.16+.95*e),.0);
+ // a scan of the bundle: one arch per session, so the trunk is as wide as the work it carries
+ float n=fl,g=sd>4.5?min(3.4,26./sd):5.,h=max(2.6,n*g*.5+2.2);float x=d/g+.5*(sd-1.);d-=(n-sd)*.5*g*min(1.,n);float lob=n<.5?0.:sqrt(max(0.,1.-pow(2.*(x-clamp(floor(x+.5),0.,max(0.,ceil(n)-1.))),2.)));
+ float inn=smoothstep(h+.6,h-.6,abs(d));vec3 rc=mix(vec3(.45,.78,.95),col,.25);vec3 c=fir3(abs(d)-h,.8,rc)*(.20+.25*min(1.,n));
+ float z=sqrt(max(0.,1.-d*d/(h*h)))*h*.62+lob*1.2;float a=fract((s-z)/26.)*26.;a=min(a,26.-a);
+ c+=rc*inn*min(1.,n)*exp(-a*a/.55)*.24;
+ float al=.62*inn;return vec4(c,al);}
+vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=length(q);float on=step(1.5,st);
+ float disc=smoothstep(2.25,1.15,r);vec4 o=vec4(vec3(.004,.010,.018)*disc,disc*.90);
+ o.rgb+=col*.10*en*exp(-r*r*1.1)*on;
+ if(ki<.5||ki>2.5){float y=q.y-1.72;float el=length(vec2(q.x/1.05,y/.24));o.rgb+=mix(vec3(.5,.85,1.),col,.5)*(exp(-pow((el-1.)*5.,2.))*.42+exp(-el*el*1.6)*.20)*on*(.35+.65*en);
+  float up=clamp(-y/2.6,0.,1.);float wd=.25+.95*up;o.rgb+=col*.085*en*on*step(y,0.)*smoothstep(wd,wd*.55,abs(q.x))*(1.-up);}
+ return o;}`,
+    fx: `a=0.;`,
   };
 
   // 2. Deep sea: nodes are pulsing jellyfish, branches their tentacles, fine threads of light carry the work.
@@ -149,12 +146,57 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
   const FS_COPY = 'uniform sampler2D a;out vec4 o;uniform vec2 fr;void main(){o=texture(a,gl_FragCoord.xy/fr);}';
   const VS_TUB = 'layout(location=0) in vec4 i0;layout(location=1) in vec4 i1;layout(location=2) in vec4 i2;layout(location=3) in vec4 i3;uniform vec4 cam;out vec4 a,b;out vec3 c;out vec2 nn;out float dm;void main(){a=i1;b=i2;c=i3.rgb;dm=i3.w;nn=i0.zw;vec2 p=(i0.xy*cam.z+cam.xy)/res;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
   // a: v, s, halfW, kind | b: energy, flow, seed, dash
-  const FS_TUB = (t) => t.glsl + (t === T.ra ? '' : 'vec3 pana(float v,float s,float w,vec3 col,float e,float fl){return vec3(0);}') + 'in vec4 a,b;in vec3 c;in vec2 nn;in float dm;out vec4 o;uniform vec4 cam;void main(){float w=a.z,k=a.w,s=a.y,e=b.x;float pr=prof(s,w,k);float v=a.x/pr;float av=abs(v);float px=1.2/(w*pr*cam.z*max(1.,res.x/res.x));o=vec4(0);if(k>1.5){float d=abs(a.x)*w,u=.7/cam.z,lin1=smoothstep(w+u,max(0.,w-u),d),z=(b.z-s)*b.y,pl=z<0.?exp(-z*z/30.):exp(-z/34.),ha=exp(-d*d/6.);vec3 f=c*lin1*(.30+.95*e)+c*ha*.16*e+mix(c,vec3(1),.72)*lin1*pl*1.15+c*ha*pl*.55;o=vec4(f,lin1*.82)*(1.-dm);return;}float ds=b.w>.5?smoothstep(.0,.12,abs(fract(s/(k<.5?20.:13.))-.5)-.17):1.;' +
+  const FS_TUB = (t) => t.glsl + (t === T.ra ? '' : 'vec3 pana(float v,float s,float w,vec3 col,float e,float fl){return vec3(0);}') + 'in vec4 a,b;in vec3 c;in vec2 nn;in float dm;out vec4 o;uniform vec4 cam;void main(){float w=a.z,k=a.w,s=a.y,e=b.x;float pr=prof(s,w,k);float v=a.x/pr;float av=abs(v);float px=1.2/(w*pr*cam.z*max(1.,res.x/res.x));o=vec4(0);if(k>1.5){float d=abs(a.x)*w,u=.7/cam.z,lin1=smoothstep(w+u,max(0.,w-u),d),pl=b.z,ha=exp(-d*d/6.);vec3 f=c*lin1*(.30+.95*e)+c*ha*.16*e+mix(c,vec3(1),.15)*lin1*pl*.55+c*ha*pl*.24;o=vec4(f,lin1*.82)*(1.-dm);return;}float ds=b.w>.5?smoothstep(.0,.12,abs(fract(s/(k<.5?20.:13.))-.5)-.17):1.;' +
     'float cut=b.w>.5?1.-smoothstep(.27,.30,abs(fract(s/(k<.5?22.:14.))-.5)):1.;if(av<1.){vec3 N=normalize(vec3(nn*v,sqrt(max(0.,1.-v*v))));o=tub(N,v,s,w,c,e,k,b.y,b.z)*smoothstep(1.,1.-px*1.6,av)*cut;}' +
     'float h=max(0.,av-1.)*w;o.rgb+=c*exp(-h*(k<.5?.16:.24))*(k<.5?.30:.26)*e*(av<1.?.12:1.)*cut*smoothstep(1.,.75,abs(a.x)/(k<.5?3.4:6.5))*(1.+.7*b.y);if(k>.5)o.rgb+=pana(v,s,w*pr,c,e,b.y)*cut;o*=1.-dm;}';
   const VS_NOD = 'layout(location=0) in vec4 i0;layout(location=1) in vec4 i1;layout(location=2) in vec4 i2;uniform vec4 cam;out vec2 q;out vec4 c,d;out float px,dm;void main(){dm=i0.w;vec2 u=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1);q=u*3.4;c=i1;d=i2;px=1.1/(i0.z*cam.z);vec2 p=((i0.xy+q*i0.z)*cam.z+cam.xy)/res;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
   // d: state code, seed, kind (0 step, 1 helper, 2 small, 3 server), archived
   const FS_NOD = (t) => t.glsl + 'in vec2 q;in vec4 c,d;in float px,dm;out vec4 o;void main(){float en=c.a*(d.w>.5?.65:1.);float r=length(q);o=nod(q,c.rgb,d.x,en,d.y,d.z,px);if(d.w>.5)o*=.82;float run=step(2.5,d.x)*step(d.x,3.5);float pu=.5+.5*sin(tm*(run>.5?4.2:d.x>4.5?3.:1.2)+d.y*20.);float ha=exp(-max(0.,r-.9)*2.3)*smoothstep(3.4,2.,r)*en*(.20+run*(.06+.5*max(0.,-d.w))+step(4.5,d.x)*(.12+.30*pu));o.rgb+=c.rgb*ha*(1.-o.a*.85);float ar=max(0.,-d.w);if(d.x>4.5||(run>.5&&ar>.02)){float f=run>.5?1.-ar:fract(tm*.8+d.y);o.rgb+=c.rgb*smoothstep(.07,.0,abs(r-1.1-f*1.7))*(1.-f)*(1.-f)*.55*en;}o*=1.-dm;}';
+  // ---- forms: every node is a real 3D curve of 120 short pieces, computed on the graphics card.
+  // i2: state, seed, kind, archived / -flare | i4: colours 2, 3 and 4, how many sessions share the node | i3: form, unfolded 0..1, strain 0..1 or -cut, own time (runs only while it works)
+  const PIECES = 120;
+  const GL_FORM = `
+#define TAU 6.2831853
+vec3 bol(vec3 a,vec3 b,float u){vec3 p=mix(a,b,u);return mix(p,normalize(p)*mix(length(a),length(b),u),.42);}
+vec3 oct(int i){int a=i/2;float s=(i&1)==0?1.:-1.;return a==0?vec3(s,0,0):a==1?vec3(0,s,0):vec3(0,0,s);}
+vec3 forma(int f,int g,float e,float t){float x=float(g)+e,u=x/120.;
+ if(f==0){int c=g/60;float a=(x-float(c)*60.)/60.*TAU,s=c==0?-1.:1.;float d=.40+.07*sin(t);return vec3(s*d+.60*cos(a),.60*sin(a),-s*.34*sin(a));}
+ if(f==1){float w=.34;if(g<72){float a=x/72.*TAU*2.;float r=.74+w*cos(a*.5);return vec3(r*cos(a),r*sin(a)*.94,w*sin(a*.5)+.18*sin(a));}
+  int k=(g-72)/6;float a=(float(k)+fract(t*.25))/8.*TAU,v=((x-72.-float(k)*6.)/6.*2.-1.)*w;float r=.74+v*cos(a*.5);return vec3(r*cos(a),r*sin(a)*.94,v*sin(a*.5)+.18*sin(a));}
+ if(f==2){int c=g/40;float a=(x-float(c)*40.)/40.*TAU,b=float(c)*TAU/3.-1.5708+.25*sin(t*.8);float al=b+2.618;return vec3(.42*cos(b)+.62*cos(a),.42*sin(b)+.62*sin(a),.13*cos(3.*(a-al)+3.14159));}
+ if(f==3){float a=u*TAU*4.+t,y=mix(.92,-.95,u),r=.95*pow(1.-u,.85)+.03;return vec3(r*cos(a),y,r*sin(a));}
+ if(f==4){float y,a;if(g<72){int c=g/36;float v=(x-float(c)*36.)/36.;y=mix(1.05,-1.05,v);a=v*TAU*1.05+float(c)*3.14159+t*.8;return vec3(.55*cos(a),y,.55*sin(a));}
+  int k=(g-72)/6;float v=(float(k)+.5)/8.;a=v*TAU*1.05+t*.8;float q=(x-72.-float(k)*6.)/6.*2.-1.;return vec3(.55*q*cos(a),mix(1.05,-1.05,v),.55*q*sin(a));}
+ if(f==5){int c=g/60;float a=(x-float(c)*60.)/60.*TAU,s=c==0?1.12:.74+.05*sin(t);float d=1.+sin(a)*sin(a);return vec3(s*cos(a)/d,s*1.25*sin(a)*cos(a)/d,.36*sin(a)*s);}
+ if(f==6){float a=u*TAU,b=a*9.+t*1.4;float r=.66+.32*cos(b);return vec3(r*cos(a),r*sin(a)*.86,.32*sin(b)+.30*sin(a));}
+ if(f==7){int c=g/20;float a=(x-float(c)*20.)/20.*TAU;if(c<5){float l=(fract((float(c)+.5)/5.+t*.05)*2.-1.)*1.5708;return .96*vec3(cos(l)*cos(a),sin(l),cos(l)*sin(a));}return .96*vec3(.42*cos(a),sin(a),.90*cos(a));}
+ if(f==8){int c=g/40;float a=(x-float(c)*40.)/40.*TAU;vec3 p=vec3(cos(a),sin(a),0.);if(c==0)p=p.xzy;if(c==1)p=vec3(0.,p.xy);float w=c==0?t*.0:t*.4;if(c==2)p.xz*=rot(.8+w);return .98*p;}
+ if(f==9){int k=g/10;float v=(x-float(k)*10.)/10.;float y=1.-2.*(float(k)+.5)/12.;float a=float(k)*2.39996;float r=sqrt(1.-y*y);vec3 d=vec3(r*cos(a),y,r*sin(a));return d*mix(.20,1.05+.16*sin(t*1.6+float(k)*1.7),v);}
+ if(f==10){int k=g/10;float v=(x-float(k)*10.)/10.;int ax=k/4;vec2 s=vec2((k&1)==0?-1.:1.,(k&2)==0?-1.:1.);float l=v*2.-1.;vec3 a=ax==0?vec3(-1.,s):ax==1?vec3(s.x,-1.,s.y):vec3(s,-1.);vec3 b=ax==0?vec3(1.,s):ax==1?vec3(s.x,1.,s.y):vec3(s,1.);return .60*mix(a,b,v);}
+ if(f==11){int c=g/60;float a=(x-float(c)*60.)/60.*TAU,s=c==0?-1.:1.;float m=1.-.30*cos(a*2.);return vec3(s*.50+.44*m*cos(a),.50*m*sin(a),.35*cos(a)*-s);}
+ if(f==12){int k=g/10;float v=(x-float(k)*10.)/10.;if(k<8){int p=k/4,q=k&3;vec3 y=vec3(0,p==0?-1.12:1.12,0);float a=float(q)*1.5708+.5;return .92*bol(y,vec3(cos(a),0,sin(a)),v);}float a=float(k-8)*1.5708+.5;return .92*mix(vec3(cos(a),0,sin(a)),vec3(cos(a+1.5708),0,sin(a+1.5708)),v);}
+ if(f==13){int c=g/60;float a=(x-float(c)*60.)/60.*TAU;float s=c==0?1.10:.52;vec3 p=vec3(pow(abs(cos(a)),3.)*sign(cos(a)),pow(abs(sin(a)),3.)*sign(sin(a)),0.)*s;if(c==1)p.xz*=rot(1.5708);else p.z=.22*cos(2.*a);return p;}
+ if(f==14){int k=g/20;float v=(x-float(k)*20.)/20.;vec3 A=vec3(0,-1.05,0),B=vec3(.95,.62,.45),C=vec3(-.95,.62,.45),D=vec3(0,.62,-1.05);vec3 a=k<3?A:k==3?B:k==4?C:D,b=k==0?B:k==1?C:k==2?D:k==3?C:k==4?D:B;return mix(a,b,v);}
+ if(f==15){int c=g/24;float a=(x-float(c)*24.)/24.*TAU;if(c==4)return vec3(.66*cos(a),.66*sin(a),0.);float b=float(c)*1.5708+.7854+t*.35;return vec3(.66*cos(b)+.32*cos(a),.66*sin(b)+.32*sin(a),.12*cos(a));}
+ if(f==16){int c=g/30;if(c==3){float a=(x-90.)/30.*TAU;return vec3(.34*cos(a),.34*sin(a),.1);}float a=float(c)*2.0944+t*.3,v=(x-float(c)*30.)/30.;float r=mix(.34,1.,min(1.,v*2.));a+=v<.5?0.:(v-.5)*2.*2.0944;return vec3(r*cos(a),r*sin(a),.18*sin(v*3.14));}
+ if(f==17){int c=g/40;float a=(x-float(c)*40.)/40.*TAU;return vec3(.82*cos(a),(float(c)-1.)*.46,.82*sin(a));}
+ if(f<23){float m=float(f-16);float a=u*TAU;float r=.62+.40*cos(m*a+t*.5);return vec3(r*cos(a),r*sin(a),.30*sin(m*a));}
+ if(f==23){int c=g/60;float a=(x-float(c)*60.)/60.*TAU,s=c==0?.92:.34;return vec3(s*cos(a),s*sin(a),c==0?0.:.2);}
+ float a=u*TAU;return vec3(.9*cos(a),.9*sin(a),0.);}`;
+  const VS_FORM = `layout(location=0) in vec4 i0;layout(location=1) in vec4 i1;layout(location=2) in vec4 i2;layout(location=3) in vec4 i3;layout(location=4) in vec4 i4;uniform vec4 cam;uniform float lat;uniform float bias;out vec4 c;out vec4 q;out float dm;` + GL_FORM + `
+vec3 unp(float f){return vec3(floor(f/65536.),floor(mod(f,65536.)/256.),mod(f,256.))/255.;}
+vec3 loc(int g,float e,float cut,float ex){float run=step(2.5,i2.x)*step(i2.x,3.5);float o=i3.y,t=i3.w;vec3 p=forma(int(i3.x+.5),g,e,t);
+ float a=atan(p.y,p.x);p*=1.+ex*.30*exp(-pow(min(abs(a+.6),TAU-abs(a+.6)),2.)*2.6)*(1.+.24*sin(tm*3.14159));
+ float side=sin(a+.75);p.xy+=cut*.17*sign(side)*vec2(.68,.73);
+ p.z*=mix(.55,1.,o);p*=mix(.86,1.,o);p.xz*=rot((1.-o)*.30+.21+.42*sin(t*.9)*o);p.yz*=rot(-.36*mix(.4,1.,o));return p;}
+void main(){int g=gl_VertexID/6,k=gl_VertexID%6;float cut=max(0.,-i3.z),ex=max(0.,i3.z);vec3 a=loc(g,0.,cut,ex),b=loc(g,1.,cut,ex);float ar=max(0.,-i2.w);
+ float S=i0.z*(i2.z>1.5&&i2.z<2.5?1.36:1.66)*(1.+.12*ar);float ka=2.9/(2.9-a.z),kb=2.9/(2.9-b.z);vec2 A=a.xy*ka*S,B=b.xy*kb*S;vec2 d=B-A;float l=length(d);d=l>1e-4?d/l:vec2(1,0);
+ bool fin=k==1||k==2||k==4;float v=(k==0||k==1||k==3)?-1.:1.;float z=fin?b.z:a.z;float gr=mix(.78,1.18,clamp(z*.5+.5,0.,1.))*clamp(S/26.,.72,1.12);float w=lat*gr/cam.z;
+ vec2 P=(fin?B:A)+vec2(-d.y,d.x)*w*v;q=vec4(v*lat*gr,z,abs(b.z-a.z)/max(1e-4,length(b-a)),gr);c=vec4(i1.rgb,.26+.80*i1.a);int own=int(float(g)*i4.w/120.);if(own>0)c.rgb=unp(own==1?i4.x:own==2?i4.y:i4.z);dm=i0.w;if(i2.w>.5)c.a*=.55;c.a*=1.+.4*ar;
+ vec3 m=(a+b)*.5;float am=atan(m.y,m.x);float ga=min(abs(sin(am+.75)),1.);bool jos=cut>.02&&ga<.26*cut;vec2 s=((i0.xy+P)*cam.z+cam.xy)/res;gl_Position=jos?vec4(3.,3.,0.,1.):vec4(s.x*2.-1.,1.-s.y*2.,-z*.35-bias,1.);}`;
+  // a light line, not a wire: core and halo, colours that part at the edges, a film shift where the line turns away
+  const FS_FORM = `in vec4 c;in vec4 q;in float dm;uniform float tr;out vec4 o;void main(){if(tr<0.){o=vec4(0);return;}float w=1.02*q.w;vec3 x=vec3(q.x-.15,q.x,q.x+.15);vec3 I=exp(-x*x/(w*w))+.20*exp(-x*x/(w*w*14.));
+ float f=q.z*q.z*q.z;vec3 k=mix(c.rgb,vec3(1),.16*smoothstep(-.2,1.,q.y))+.16*f*vec3(.6,-.1,.5);float n=mix(.42,1.,clamp(q.y*.5+.5,0.,1.));o=vec4(k*I*n*c.a*tr*(.95+.05*sin(3.14159*gl_FragCoord.y))*(1.-dm),0.);}`;
   const VS_FX = 'layout(location=0) in vec4 i0;layout(location=1) in vec4 i1;layout(location=2) in vec4 i2;uniform vec4 cam;uniform float fundal;out vec2 q;out vec3 c;out float ty,seed,al;void main(){vec2 u=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1);q=u;c=i1.rgb;ty=i1.a;seed=i2.x;al=i2.y;float a=i0.w;vec2 v=mat2(cos(a),sin(a),-sin(a),cos(a))*(u*vec2(1.,i2.z))*i0.z;vec2 p=((i0.xy+v)*cam.z+cam.xy)/res;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
   const FS_FX = (t) => 'in vec2 q;in vec3 c;in float ty,seed,al;out vec4 o;void main(){vec3 col=c,k=c;float a=0.;if(ty>.5&&ty<1.5){float d=' + t.bob + ';a=exp(-d*d*5.2);k=c*(.8+1.1*exp(-d*d*13.))+vec3(.62)*exp(-d*d*24.);}else{' + t.fx + '}a=clamp(a,0.,1.4)*al*smoothstep(1.,.8,max(abs(q.x),abs(q.y)));o=vec4(k*a,ty>.5&&ty<1.5?a*.55:0.);}';
 
@@ -168,7 +210,7 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
   // the other panels name the same states in their own words
   const STATE = { thinking: 'running', streaming: 'running', tool_wait: 'running', waiting: 'pending', queued: 'pending', cooldown: 'warn', limited: 'warn', half_open: 'warn', stale: 'warn', busy: 'warn', error: 'fail', contention: 'fail', done: 'ok', free: 'ok', up: 'ok' };
   const api = { THEMES: Object.keys(T), COD, EN, reason: '' };
-  api._src = (n) => ({ bg: [VS_FULL, FS_BG(T[n])], copy: [VS_FULL, FS_COPY], tub: [VS_TUB, FS_TUB(T[n])], nod: [VS_NOD, FS_NOD(T[n])], fx: [VS_FX, FS_FX(T[n])], pan: [VS_FULL, FS_PAN] });
+  api._src = (n) => ({ bg: [VS_FULL, FS_BG(T[n])], copy: [VS_FULL, FS_COPY], tub: [VS_TUB, FS_TUB(T[n])], nod: [VS_NOD, FS_NOD(T[n])], fx: [VS_FX, FS_FX(T[n])], pan: [VS_FULL, FS_PAN], ...(T[n].forme ? { forme: [VS_FORM, FS_FORM] } : {}) });
   api._common = COMMON;
   if (typeof module !== 'undefined' && module.exports) module.exports = Object.assign(api, { _themes: T });
   g.WTArt = api;
@@ -176,7 +218,7 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
 
   let gl = null, cv = null, theme = null, id = '', P = {}, failed = false, bgF = null, bgAt = -1, live = false;
   let W = 0, H = 0, dpr = 1, tN = 0, nN = 0, fN = 0, now0 = 0, active = 0, S = null, tree = null, scenes = [];
-  const tubes = new Float32Array(16 * 26000), nods = new Float32Array(12 * 160), fx = new Float32Array(12 * 2600);
+  const tubes = new Float32Array(16 * 26000), nods = new Float32Array(20 * 160), fx = new Float32Array(12 * 2600);
   const vaos = {}, mouse = { x: 0, y: 0, sx: 0, sy: 0 }, colCache = new Map(), smooth = new Map();
 
   function stop(why) {
@@ -214,7 +256,7 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
       gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
       if (!gl) return stop('no WebGL2');
       P = {}; for (const [k, v] of Object.entries(api._src(themeId))) P[k] = prog(v[0], v[1]);
-      vao('tub', tubes, 16, [4, 4, 4, 4], false); vao('nod', nods, 12, [4, 4, 4], true); vao('fx', fx, 12, [4, 4, 4], true); vaos.gol = { a: gl.createVertexArray() };
+      vao('tub', tubes, 16, [4, 4, 4, 4], false); vao('nod', nods, 20, [4, 4, 4, 4, 4], true); vao('fx', fx, 12, [4, 4, 4], true); vaos.gol = { a: gl.createVertexArray() };
       const me = cv; cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (cv === me) stop('context lost'); });
       const host = document.getElementById('canvas'); cv.style.display = 'none'; host.parentNode.insertBefore(cv, host);
       const par = gl.getExtension('KHR_parallel_shader_compile'), t0 = performance.now(), wait = () => { if (failed || cv !== me) return; if (par && !Object.values(P).every((x) => gl.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) return setTimeout(wait, 60); ready(t0); };
@@ -272,10 +314,17 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
     for (const [a, b, sd] of seg) { p(a, -1, sd); p(a, 1, sd); p(b, -1, sd); p(b, -1, sd); p(a, 1, sd); p(b, 1, sd); }
   }
   api.braid = function (list) { S.braids.push(list); };
+  api.forms = () => !!(theme && theme.forme); // does geometry carry the news here?
   // Nothing in a living world is ruler-straight: the same slow swell, tied to the place on the screen, moves every line,
   // so neighbours breathe together. ph = phase; half a turn apart, two lines on one way wind around each other.
-  const swell = (at, ph) => { const t = now0 * 0.001; return 0.68 * Math.sin(at * 0.052 + t * 1.15 + ph) + 0.42 * Math.sin(at * 0.021 - t * 0.6 + ph * 1.7); };
+  const swell = (at, ph) => 0.68 * Math.sin(at * 0.052 + ph) + 0.42 * Math.sin(at * 0.021 + ph * 1.7); // a shape, not a movement
+  // a line that did not move since the last frame keeps its shape: no need to work it out again
+  const shapes = new Map(), k1 = (q) => Math.round(q.x * 10) + ',' + Math.round(q.y * 10) + ',';
   api.organic = function (P, amp, ph) {
+    const n = P.length, k = n < 2 ? '' : k1(P[0]) + k1(P[n >> 2]) + k1(P[n >> 1]) + k1(P[n - 1 - (n >> 2)]) + k1(P[n - 1]) + n + ',' + amp + ',' + (ph || 0) + ',' + theme.vant;
+    let r = shapes.get(k); if (!r) { if (shapes.size > 500) shapes.clear(); shapes.set(k, r = shapeOf(P, amp, ph)); } return r;
+  };
+  const shapeOf = function (P, amp, ph) {
     let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
     if (!(L > 24)) return P;
     const n = Math.min(260, Math.ceil(L / 6)), A = [P[0]]; let i = 1, done = 0;
@@ -296,7 +345,10 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
       dash: o.dash, dim: o.dim, seed: sd } });
   };
   // Threads on a way that is drawn elsewhere (the trunk): see threads()
-  api.flow = function (o) { active = 1; S.runs.push(o); };
+  api.flow = function (o) { active = 1; S.runs.push(seen(o, 'running')); };
+  // the view button: what does not answer its question fades. o.see = already decided by the caller; no state = part of the furniture
+  const sight = (o, st) => (o.see != null ? o.see : g.WTView && st != null ? g.WTView.fade(o.archived ? '' : st) : 1);
+  const seen = (o, st) => { const v = sight(o, st); return v < 1 ? Object.assign({}, o, { dim: 1 - (1 - (o.dim || 0)) * v }) : o; };
 
   // One continuous tube through parts [{pts,w0,w1,rgb,energy,flow,dash,seed}] that follow each other: the directions
   // are smoothed over the joints, so the glow does not fold where two parts meet. kind 0 trunk | 1 branch.
@@ -306,37 +358,51 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
     const n = L.length, ext = kind ? 6.5 : 3.4, R = kind && !(parts[0].smooth) ? 1 : 3; if (n < 2) return; let s = 0;
     if (!kind) for (let k = 0; k < 3; k++) { let px = L[0].x, py = L[0].y; for (let i = 1; i < n - 1; i++) { const q = L[i], x = q.x, y = q.y; q.x = (px + 2 * x + L[i + 1].x) / 4; q.y = (py + 2 * y + L[i + 1].y) / 4; px = x; py = y; } }
     L.forEach((q, i) => { const a = L[Math.max(0, i - R)], b = L[Math.min(n - 1, i + R)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; q.nx = -(b.y - a.y) / l; q.ny = (b.x - a.x) / l; if (i) s += Math.hypot(q.x - L[i - 1].x, q.y - L[i - 1].y); q.s = s; });
-    const put = (q, side, o, c) => vertex(q, side * ext, kind, c, o.energy, o.flow ? 1 : 0, o.seed || 0, o.dash ? 1 : 0, o.dim || 0);
+    const bun = !kind && theme.forme; // the trunk of the hologram is a scan of the bundle: how many threads, of how many lanes
+    const put = (q, side, o, c) => vertex(q, side * ext, kind, c, o.energy, bun ? o.lobes || 0 : o.flow ? 1 : 0, bun ? o.lanes || 0 : o.seed || 0, o.dash ? 1 : 0, o.dim || 0);
     for (let i = 0; i < n - 1; i++) { const a = L[i], b = L[i + 1], o = b.o, c = b.c; put(a, -1, o, c); put(a, 1, o, c); put(b, -1, o, c); put(b, -1, o, c); put(a, 1, o, c); put(b, 1, o, c); }
   }
   api.stem = function (o) { if (o.flow) active = Math.max(active, 1); S.geo.push({ k: 0, o }); };
   // o.wave = how far the line may sway from its way (px)
-  api.link = function (o) { if (o.wave) o = Object.assign({}, o, { pts: api.organic(o.pts, o.wave, o.phase == null ? (o.seed || 0) * 9 : o.phase), smooth: true }); if (o.flows && o.flows.length) { active = 1; S.runs.push({ pts: o.pts, flows: o.flows, leg: o.leg, back: o.back, dim: o.dim, lane: o.lane, thin: o.thin }); o = Object.assign({}, o, { energy: Math.min(o.energy, 0.16) }); } S.geo.push({ k: 1, o: o.flow ? Object.assign({}, o, { flow: false }) : o }); };
+  api.link = function (o) { o = seen(o, o.flows && o.flows.length ? 'running' : o.state); if (o.wave) o = Object.assign({}, o, { pts: api.organic(o.pts, o.wave, o.phase == null ? (o.seed || 0) * 9 : o.phase), smooth: true }); if (o.flows && o.flows.length) { active = 1; S.runs.push({ pts: o.pts, flows: o.flows, dim: o.dim, lane: o.lane, thin: o.thin }); o = Object.assign({}, o, { energy: Math.min(o.energy, 0.16) }); } S.geo.push({ k: 1, o: o.flow ? Object.assign({}, o, { flow: false }) : o }); };
   api.node = function (o) {
     if (S !== tree) { S.nods.push(o); return; }
     knot(o);
   };
   function knot(o) {
-    if (nN >= 158) return; const st = STATE[o.state] || o.state, c = color(o.rgb), q = st === 'running' && typeof o.rgb === 'string' && g.WTFlow ? g.WTFlow.look(o.flow || o.rgb) : null, e = ease('n' + o.id, q ? 0.34 + 0.36 * q.energy : EN[st] == null ? 0.2 : EN[st], o.dt) + (q ? 0.3 * q.arrive : 0), k = nN++ * 12;
-    nods[k] = o.x; nods[k + 1] = o.y; nods[k + 2] = o.r; nods[k + 3] = o.dim || 0; nods[k + 4] = c[0]; nods[k + 5] = c[1]; nods[k + 6] = c[2]; nods[k + 7] = e; nods[k + 8] = COD[st] || 0; nods[k + 9] = o.seed; nods[k + 10] = o.kind; nods[k + 11] = o.archived ? 1 : q ? -q.arrive : 0;
+    if (nN >= 158) return; const st = STATE[o.state] || o.state, many = theme.forme && o.flows && o.flows.length > 1 ? o.flows : null, c = color(many ? many[0] : o.rgb), q = st === 'running' && typeof o.rgb === 'string' && g.WTFlow ? g.WTFlow.look(o.flow || o.rgb) : null, e = ease('n' + o.id, q ? 0.34 + 0.36 * q.energy : EN[st] == null ? 0.2 : EN[st], o.dt) + (q ? 0.3 * q.flare : 0), k = nN++ * 20;
+    nods[k] = o.x; nods[k + 1] = o.y; nods[k + 2] = o.r; nods[k + 3] = 1 - (1 - (o.dim || 0)) * (o.kind === 3 ? 1 : sight(o, o.state)); nods[k + 4] = c[0]; nods[k + 5] = c[1]; nods[k + 6] = c[2]; nods[k + 7] = e; nods[k + 8] = COD[st] || 0; nods[k + 9] = o.seed; nods[k + 10] = o.kind; nods[k + 11] = o.archived ? 1 : q ? -q.flare : 0;
+    if (!theme.forme) return;
+    const run = st === 'running' && !o.archived, t = (clock.get(o.id) || o.seed * 40) + (run ? Math.min(60, o.dt || 16) * 0.0009 : 0); clock.set(o.id, t); if (clock.size > 900) clock.clear();
+    nods[k + 12] = formOf(o); nods[k + 13] = ease('o' + o.id, OPEN[st] == null || o.archived ? 0 : OPEN[st], o.dt); nods[k + 14] = ease('d' + o.id, st === 'warn' ? 1 : st === 'fail' ? -1 : 0, o.dt); nods[k + 15] = t;
+    for (let i = 1; i < 4; i++) nods[k + 15 + i] = many && many[i] ? packed(color(many[i])) : 0;
+    nods[k + 19] = many ? Math.min(4, many.length) : 1;
+  }
+  const packed = (c) => c.reduce((a, v) => a * 256 + Math.round(Math.max(0, Math.min(1, v)) * 255), 0);
+  // which form a thing has: a step by its number, a tool by its name, the rest by kind
+  const OPEN = { running: 1, ok: 0.72, warn: 0.9, fail: 0.9, pending: 0.35, jumped: 0.35 }, clock = new Map(), forms = new Map();
+  const FORM = [[/^claude/, 9], [/^shell/, 10], [/^web/, 16], [/^connector/, 17], [/^helper/, 20]];
+  function formOf(o) {
+    const n = o.name || o.id; let f = forms.get(n); if (f != null) return f;
+    const s = /^s([0-7])$/.exec(n), low = String(n).toLowerCase(), hit = FORM.find((x) => x[0].test(low));
+    f = s ? +s[1] : o.kind === 3 ? 8 : hit ? hit[1] : 24; if (forms.size > 900) forms.clear(); forms.set(n, f); return f;
   }
   function part(x, y, r, ang, c, ty, seed, al, asp) { if (fN >= 2598) return; const k = fN++ * 12; fx[k] = x; fx[k + 1] = y; fx[k + 2] = r; fx[k + 3] = ang; fx[k + 4] = c[0]; fx[k + 5] = c[1]; fx[k + 6] = c[2]; fx[k + 7] = ty; fx[k + 8] = seed; fx[k + 9] = al; fx[k + 10] = asp == null ? 1 : asp; }
   const h = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   // One thread per working session, side by side like fibres in a cable: count the threads and you know how many work.
-  // A thread is as bright as its session is recent, and one short light runs through it when the session did something.
-  // r: {pts, flows: [colour], leg: [from, to] = this part of the pulse's road, lane: px between threads, thin: half width,
-  //     back: the pulse runs from the end to the start, look: a ready look instead of the colour's own (an ended run)}
+  // A thread is as bright as its session is recent, and it lights up once, in place, when the session did something.
+  // r: {pts, flows: [colour], lane: px between threads, thin: half width, look: a ready look instead of the colour's own (an ended run)}
   function threads(r) {
     const Q = r.pts, n = Q.length, all = g.WTFlow, cols = r.flows; if (n < 2 || !all) return;
-    const leg = r.leg || [0.12, 0.36], gap = r.lane || 3.2, hw = r.thin || 0.95, ext = 6.5, L = [];
+    const gap = r.lane || 3.2, hw = r.thin || 0.95, ext = 6.5, L = [];
     let s = 0;
     for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i - 2)], b = Q[Math.min(n - 1, i + 2)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; if (i) s += Math.hypot(Q[i].x - Q[i - 1].x, Q[i].y - Q[i - 1].y); L.push({ x: Q[i].x, y: Q[i].y, nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l, w: hw, s }); }
     cols.forEach((rgb, ci) => {
       const q = r.look || all.look(rgb); if (!q || !(q.reach > 0)) return;
-      const c = color(rgb), lane = (r.at == null ? ci - (cols.length - 1) / 2 : r.at) * gap, p = q.way(leg[0], leg[1]), head = p < 0 ? -1e4 : (r.back ? 1 - p : p) * s, e = q.energy * (r.alpha == null ? 1 : r.alpha);
+      const c = color(rgb), lane = (r.at == null ? ci - (cols.length - 1) / 2 : r.at) * gap, e = q.energy * (r.alpha == null ? 1 : r.alpha);
       const T = L.map((v) => { const k = lane * Math.min(1, v.s / 26, (s - v.s) / 26); return Object.assign({}, v, { x: v.x + v.nx * k, y: v.y + v.ny * k }); });
-      const put = (v, side) => vertex(v, side * ext, 2, c, e, r.back ? -1 : 1, head, 0, r.dim || 0);
+      const put = (v, side) => vertex(v, side * ext, 2, c, e, 1, q.flare, 0, r.dim || 0);
       for (let i = 0; i < n - 1 && T[i].s <= s * q.reach; i++) { const a = T[i], b = T[i + 1]; put(a, -1); put(a, 1); put(b, -1); put(b, -1); put(a, 1); put(b, 1); }
     });
   }
@@ -367,8 +433,8 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); setup(P.copy, tm); gl.uniform2f(P.copy.u('fr'), cw, ch); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bgF.t); gl.uniform1i(P.copy.u('a'), 0); gl.bindVertexArray(vaos.gol.a); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // far particles, in window space
-      const up = id === 'ie' || id === 'adanc' ? -1 : -1, tint = g.WTSkins.current.tint, wx = W, n = 90;
-      for (let i = 0; i < n; i++) { const a = h(i), b = h(i + 50), c = h(i + 100), sp = 6 + 16 * c, y = (((b * H + up * tm * sp * (id === 'ie' ? -0.6 : 1)) % H) + H) % H, x = (a * wx + 22 * Math.sin(tm * 0.3 + i) + mouse.sx * -14 * c + wx) % wx; part(x, y, id === 'ie' ? 5 + 5 * c : 1.6 + 2.8 * c, id === 'ie' ? tm * 0.4 * (a - 0.5) + i : 0, tint[0], 0, a, (0.25 + 0.6 * h(i + 7)) * (0.55 + 0.45 * Math.sin(tm * 1.1 + i * 1.7)), 1); }
+      const tint = g.WTSkins.current.tint, wx = W, n = theme.particule == null ? 90 : theme.particule;
+      for (let i = 0; i < n; i++) { const a = h(i), b = h(i + 50), c = h(i + 100), sp = 6 + 16 * c, y = (((b * H - tm * sp) % H) + H) % H, x = (a * wx + 22 * Math.sin(tm * 0.3 + i) + mouse.sx * -14 * c + wx) % wx; part(x, y, 1.6 + 2.8 * c, 0, tint[0], 0, a, (0.25 + 0.6 * h(i + 7)) * (0.55 + 0.45 * Math.sin(tm * 1.1 + i * 1.7)), 1); }
       if (fN) { setup(P.fx, tm, [0, 0, 1]); upload('fx', fN); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, fN); fN = 0; }
       tree.clip = o.clip; tree.cam = cam;
       if (o.clip && nN) paint(tree, tm, cw, ch);
@@ -390,6 +456,12 @@ vec4 nod(vec2 q,vec3 col,float st,float en,float sd,float ki,float px){float r=l
     sc.runs.forEach(threads);
     if (tN) { setup(P.tub, tm, cam); if (theme.patru) hyperSet(P.tub, tm); upload('tub', tN); gl.drawArrays(gl.TRIANGLES, 0, tN); }
     if (nN) { setup(P.nod, tm, cam); if (theme.patru) hyperSet(P.nod, tm); upload('nod', nN); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nN); }
+    if (nN && P.forme) { // far lines faint, a wide dark edge around the near ones, then what is in front: crossings read as over and under
+      const p = P.forme, all = (lat, bias, tr) => { gl.uniform1f(p.u('lat'), lat); gl.uniform1f(p.u('bias'), bias); gl.uniform1f(p.u('tr'), tr); gl.drawArraysInstanced(gl.TRIANGLES, 0, PIECES * 6, nN); };
+      setup(p, tm, cam); gl.bindVertexArray(vaos.nod.a); all(4.2, 0, 0.26);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); all(3.4, 0, 0);
+      gl.colorMask(true, true, true, true); gl.depthMask(false); all(4.2, 0.075, 0.9); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
+    }
     if (fN) { setup(P.fx, tm, cam); upload('fx', fN); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, fN); }
   }
   function hyperSet(p, tm) { gl.uniform3fv(p.u('VA'), hyper(tm * 0.35)); gl.uniform3fv(p.u('VB'), hyper(tm * 1.25)); }

@@ -121,9 +121,9 @@
   function place() {
     W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-    const r = $('tree').getBoundingClientRect(), k = Art.on() ? 1.5 : 1;
+    const r = $('tree').getBoundingClientRect(), forms = Art.on() && Art.forms(), k = forms ? 2.4 : Art.on() ? 1.5 : 1, more = forms ? 12 : 0; // whole 3D forms take more room than a knot
     area = { x: r.left, y: r.top, w: r.width, h: r.height }; narrow = r.width < 620;
-    const top = r.top + 66, bottom = r.bottom - 26, gap = (bottom - top) / 8, cx = narrow ? r.left + 42 : r.left + r.width / 2, size = Math.max(5, Math.min(narrow ? 11 : 14, gap * 0.24));
+    const top = r.top + 66 + more, bottom = r.bottom - 26 - more, gap = (bottom - top) / 8, cx = narrow ? r.left + 42 : r.left + r.width / 2, size = Math.max(5, Math.min(narrow ? 11 : 14, gap * 0.24));
     const pts = []; for (let i = -1; i <= 7; i++) pts.push({ x: cx + Math.sin(i * 1.15 + 0.6) * (narrow ? 5 : 13), y: bottom - (i + 1) * gap, r: size * (i < 0 ? 0.8 : 1) });
     stem = pts.map((p, i) => Object.assign({}, p, { way: i ? curve(pts[Math.max(0, i - 2)], pts[i - 1], p, pts[Math.min(8, i + 1)], 14) : [] }));
     const reach = Math.min(190, r.width * 0.21);
@@ -214,16 +214,17 @@
     if (art) drawArt(t, dt, show, flows, far); else if (show) drawPlain(t, flows);
   }
 
+  const bundle = []; // how many threads each part of the trunk carries, eased
   function drawArt(t, dt, show, flows, far) {
     Art.begin({ W, H, dpr, now: t });
     if (show) {
       const wide = (n) => (narrow ? 15 : 24) - n * 1.3;
-      for (let i = 1; i <= 8; i++) Art.stem({ pts: stem[i].way, w0: wide(i - 1), w1: wide(i), rgb: i - 1 <= far ? [104, 124, 160] : ANCHOR.none, energy: i - 1 <= far ? 0.14 : 0.3, flow: false, dash: false, seed: i * 0.13 });
+      for (let i = 1; i <= 8; i++) { const n = flows.filter((f) => f.step >= i - 1).length; bundle[i] = bundle[i] == null || calm.matches ? n : bundle[i] + (n - bundle[i]) * 0.1; Art.stem({ lobes: bundle[i], lanes: flows.length, pts: stem[i].way, w0: wide(i - 1), w1: wide(i), rgb: i - 1 <= far ? [104, 124, 160] : ANCHOR.none, energy: i - 1 <= far ? 0.14 : 0.3, flow: false, dash: false, seed: i * 0.13 }); }
       twigs.forEach((b, i) => { const s = leaves[i].state, on = s === 'running'; Art.link({ pts: b.way, wave: 5, w0: 8.5, w1: 4.5, rgb: ANCHOR[s], energy: s === 'fail' ? 0.8 : on ? 1 : s === 'ok' ? 0.45 : 0.16, flow: on, dash: s === 'fail', seed: b.seed }); });
       flows.forEach((f, n) => { const to = n - (flows.length - 1) / 2; f.lane = f.lane == null || calm.matches ? to : f.lane + (to - f.lane) * 0.1; Art.flow({ pts: wayTo(f.step), flows: [f.end || f.color], look: Flow.lookOf(f), at: f.lane, lane: flows.length > 4 ? 3.4 : 5, thin: 1 }); });
-      const node = (id, step, p, s, kind) => { const own = s === 'running' ? flows.find((f) => !f.endAt && f.step === step) : null; Art.node({ id: 'n' + id, x: p.x, y: p.y, r: p.r * 1.55, rgb: own ? own.color : ANCHOR[s], flow: own ? own.color : undefined, state: s === 'none' ? 'idle' : s, archived: false, dt, seed: (p.y * 0.017) % 1, kind }); };
+      const node = (id, step, p, s, kind, name) => { const here = s === 'running' ? flows.filter((f) => !f.endAt && f.step === step) : [], own = here[0]; Art.node({ id: 'n' + id, name, flows: here.map((f) => f.color), x: p.x, y: p.y, r: p.r * 1.55, rgb: own ? own.color : ANCHOR[s], flow: own ? own.color : undefined, state: s === 'none' ? 'idle' : s, archived: false, dt, seed: (p.y * 0.017) % 1, kind }); };
       node('root', -1, stem[0], 'ok', 3);
-      knots.forEach((k) => node(k.id, k.id, stem[k.id + 1], k.state, 0)); twigs.forEach((b, i) => node(leaves[i].id, leaves[i].step, b, leaves[i].state, 2));
+      knots.forEach((k) => node(k.id, k.id, stem[k.id + 1], k.state, 0, 's' + k.id)); twigs.forEach((b, i) => node(leaves[i].id, leaves[i].step, b, leaves[i].state, 2, leaves[i].id));
     }
     window.WTArtDom.draw(Art, t);
     Art.end({ cam: [0, 0, 1], clip: show ? [area.x, area.y, area.w, area.h] : null, centre: [area.x + area.w / 2, area.y + area.h / 2] });
@@ -235,9 +236,8 @@
     for (let i = 1; i <= 8; i++) line(stem[i].way, 13 - i * 0.8, css(ANCHOR.none, 0.32));
     twigs.forEach((b, i) => { const s = leaves[i].state; line(b.way, 2.6, css(ANCHOR[s], s === 'none' ? 0.35 : 0.75)); });
     flows.forEach((f, n) => {
-      const pts = wayTo(f.step), q = Flow.lookOf(f), off = (n - (flows.length - 1) / 2) * 4, mine = pts.slice(0, Math.max(2, Math.ceil(pts.length * q.reach))).map((p) => ({ x: p.x + off, y: p.y })), p = calm.matches ? -1 : q.way(0, 0.5), c = hex(f.end || f.color);
-      line(mine, 2.2, css(c, 0.45 + 0.55 * q.energy));
-      if (p >= 0) { const o = mine[Math.min(mine.length - 1, Math.round(p * (mine.length - 1)))]; ctx.beginPath(); ctx.arc(o.x, o.y, 4.5, 0, 7); ctx.fillStyle = css(c); ctx.fill(); }
+      const pts = wayTo(f.step), q = Flow.lookOf(f), off = (n - (flows.length - 1) / 2) * 4, mine = pts.slice(0, Math.max(2, Math.ceil(pts.length * q.reach))).map((p) => ({ x: p.x + off, y: p.y })), c = hex(f.end || f.color);
+      line(mine, 2.2 + 1.6 * q.flare, css(c, Math.min(1, 0.45 + 0.55 * q.energy + 0.4 * q.flare)));
     });
     // Each state has its own sign too, not only its colour
     const dot = (p, s) => {
