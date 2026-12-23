@@ -5,12 +5,12 @@
 // of its own flow (flow-colors.js), the same as in the other windows.
 (function (g) {
   'use strict';
-  const C = { run: '#38bdf8', ok: '#34d399', warn: '#fbbf24', fail: '#f43f5e', idle: '#64748b', soft: '#94a3b8', violet: '#a78bfa', cyan: '#22d3ee' };
+  const C = { work: '#60a5fa', run: '#38bdf8', ok: '#34d399', warn: '#fbbf24', fail: '#f43f5e', idle: '#64748b', soft: '#94a3b8', violet: '#a78bfa', cyan: '#22d3ee' };
   const has = (el, ...n) => n.some((x) => el.classList.contains(x));
   const F = (rgb, energy, w, more) => Object.assign({ rgb, energy, w }, more);
 
   const flowOf = (el) => (g.WTFlow && el.dataset && el.dataset.runId ? g.WTFlow.of({ runId: el.dataset.runId })[0] : '') || '';
-  const onlyFlow = () => { const l = g.WTFlow ? g.WTFlow.list() : []; return l.length === 1 ? l[0].color : C.run; };
+  const onlyFlow = () => { const l = g.WTFlow ? g.WTFlow.list() : []; return l.length === 1 ? l[0].color : C.work; };
 
   // one entry = [selector, (element) => frame | null]; frame: {rgb, energy, w, r, flow, dash, dim, knot}
   // knot: {at: selector inside | 'left', state, r}: the theme's living node in place of the flat dot
@@ -18,7 +18,7 @@
     const st = has(el, 'tone-running') ? 'running' : has(el, 'tone-ok') ? 'ok' : has(el, 'tone-fail') ? 'fail' : has(el, 'tone-waiting') ? 'pending' : 'idle';
     const own = st === 'running' ? flowOf(el) : '';
     if ((el.__flow || '') !== own && el.style) { el.__flow = own; if (own) el.style.setProperty('--flow', own); else el.style.removeProperty('--flow'); }
-    const rgb = own ? own : has(el, 'tone-orphan') ? C.violet : { running: C.run, ok: C.ok, fail: C.fail, pending: C.warn, idle: C.idle }[st];
+    const rgb = own ? own : has(el, 'tone-orphan') ? C.violet : { running: C.work, ok: C.ok, fail: C.fail, pending: C.warn, idle: C.idle }[st];
     const pick = has(el, 'is-selected', 'is-highlighted', 'is-related'), q = own ? g.WTFlow.look(own) : null; // its frame answers when its pulse arrives
     return F(rgb, pick ? 1 : { running: q ? 0.2 + 0.25 * q.energy + 0.4 * q.arrive : 0.5, ok: 0.42, fail: 0.8, pending: 0.55, idle: 0.2 }[st], pick ? 6.5 : 5, { r: 10, sway: 1.3, dim: has(el, 'is-dimmed') ? 0.65 : 0, knot: { at: 'left', state: st, r: 11 } });
   };
@@ -35,7 +35,7 @@
     // [container, how its glass looks, edges with a strand, [parts]]
     { root: '.titlebar', glass: 0.42, edges: 'b' },
     { root: '.topo-bar', glass: 0.40, edges: 'b', parts: [['.topo-pill', (el) => F(has(el, 'mode-live') ? C.ok : C.soft, has(el, 'mode-live') ? 0.7 : 0.25, 3, { r: 99 })], ['.topo-btn, select', button]] },
-    { root: '.status-banner', glass: 0.30, edges: 'b', tone: (el) => (has(el, 'tone-running') ? C.run : has(el, 'tone-warn', 'tone-connecting') ? C.warn : has(el, 'tone-fail') ? C.fail : C.soft),
+    { root: '.status-banner', glass: 0.30, edges: 'b', tone: (el) => (has(el, 'tone-running') ? C.work : has(el, 'tone-warn', 'tone-connecting') ? C.warn : has(el, 'tone-fail') ? C.fail : C.soft),
       parts: [['.sb-now', (el) => { const b = el.parentElement, st = has(b, 'tone-running') ? 'running' : has(b, 'tone-warn', 'tone-connecting') ? 'warn' : has(b, 'tone-fail') ? 'fail' : 'idle'; return { knot: { at: '.sb-dot', state: st, r: 9 }, rgb: { running: onlyFlow(), warn: C.warn, fail: C.fail, idle: C.soft }[st] }; }],
         ['.sb-pill', (el) => F(has(el, 'pill-yes', 'pill-warn') ? C.warn : C.ok, 0.6, 2.6, { r: 99 })], ['.sb-badge', box(C.soft, 0.25, 2.4, 99)]] },
     { root: '.wf-now-bar', glass: 0.45, edges: 'b', parts: [['.topo-btn', button]] },

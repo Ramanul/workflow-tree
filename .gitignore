@@ -1,0 +1,5 @@
+node_modules/
+dist/
+WorkflowTree-data/
+*.log
+.DS_Store
