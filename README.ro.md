@@ -1,0 +1,63 @@
+# Workflow Tree
+
+**Vezi dintr-o privire ce fac acum sesiunile tale AI, ca un arbore viu.** Gratuit, cu cod deschis, în română și engleză.
+
+![Arborele în tema Adânc, cu date de exemplu](docs/adanc.png)
+
+Când ai mai multe sesiuni Claude Code pornite, e greu de știut care lucrează, care a terminat și care te așteaptă.
+Workflow Tree îți arată pe un singur ecran:
+
+- **Acum**: câte sesiuni lucrează și la ce: citesc proiectul, modifică fișiere, rulează comenzi, testează.
+- **Rândul tău**: ce sesiuni au terminat sau ți-au pus o întrebare.
+- **Ce s-a întâmplat**: ultimele acțiuni, cu ora și rezultatul.
+
+Nu trebuie să știi programare. Fiecare pas are o explicație simplă: ține cursorul pe el.
+
+## Cum îl pornești
+
+**Windows:** descarcă arhiva potrivită (`x64` pentru majoritatea calculatoarelor, `arm64` pentru laptopurile cu
+Snapdragon), dezarhiveaz-o oriunde, chiar și pe un stick, și deschide `Workflow Tree.exe`. Nu se instalează nimic.
+Setările stau în dosarul `WorkflowTree-data`, lângă program. Dacă ștergi dosarul aplicației, dispare tot.
+
+Windows poate spune că nu recunoaște aplicația, pentru că nu este semnată (certificatul costă bani). Alege *Mai multe
+informații*, apoi *Executați oricum*, doar dacă ai descărcat-o de pe pagina aceasta.
+
+**Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 22.12 sau mai nou:** `npm install`, apoi `npm start`.
+
+Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Exemplul este mereu marcat ca având date inventate.
+
+| Sistem | Stare |
+| --- | --- |
+| Windows x64 | testat |
+| Windows ARM | construit, netestat încă pe un calculator ARM |
+| Linux, macOS | se poate construi cu `npm run pack` pe acel sistem, netestat încă |
+| Android, iPhone, iPad | prin butonul **Pe telefon**, vezi mai jos |
+
+## Pe telefon
+
+Agenții AI rulează pe calculator, deci telefonul este o fereastră spre el. Apasă **Pe telefon**, pornește pagina și
+scanează codul. Se deschide în browserul telefonului, fără instalare. Telefonul și calculatorul trebuie să fie în aceeași
+rețea Wi-Fi.
+
+Este oprită până o pornești tu, telefonul doar privește, iar codul se schimbă de fiecare dată. Pagina circulă necriptat
+în rețeaua ta, deci folosește-o acasă, nu într-o rețea publică.
+
+## Ce citește
+
+- Citește fișierele pe care Claude Code le ține deja pe calculator (`~/.claude`). Nu modifică nimic.
+- Nu trimite nimic pe internet: fără cont, fără statistici, fără căutare de actualizări.
+- Nu afișează mesajele tale și nici conținutul fișierelor: doar felul lucrului, numele fișierului sau al programului, ora
+  și rezultatul.
+- Când ceva nu se poate ști, scrie „nu se știe” sau „estimare”. Nu ghicește.
+
+Formatul acestor fișiere nu este unul oficial. Dacă Claude Code îl schimbă, unele sesiuni pot să nu apară până la o
+versiune nouă; aplicația spune câte nu a putut citi. Verificat cu Claude Code 2.1.355.
+
+## Limite cunoscute
+
+- Deocamdată doar Claude Code.
+- O comandă deschisă de peste două minute poate lucra sau poate aștepta aprobarea ta. Fișierele nu spun care dintre ele,
+  așa că aplicația le spune pe amândouă.
+- Apar sesiunile din ultimele 24 de ore, cel mult 40; cele deschise nu sunt lăsate niciodată pe dinafară.
+
+Licență MIT, vezi [LICENSE](LICENSE). Proiect independent, nu este făcut sau susținut de Anthropic.

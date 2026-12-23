@@ -100,6 +100,8 @@ code { display: block; margin: 0 0 16px; padding: 6px 10px; border-radius: 8px; 
 .help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; }
 .help dt { font-weight: 650; } .help dd { margin: 0; color: var(--soft); }
 .help form { margin-top: 16px; text-align: right; }
+.qr { width: 236px; margin: 0 auto 12px; border-radius: 12px; overflow: hidden; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
 
 /* ---------- living themes ---------- */
 html[data-art] :is(.titlebar, .status-banner, .right-tabs, .footer-bar, .panel) { background: transparent; border-color: transparent; }
@@ -116,16 +118,19 @@ html[data-art] .lbl { background: radial-gradient(closest-side, color-mix(in srg
 
 /* ---------- narrow window or phone: one thing at a time ---------- */
 .only-narrow { display: none; }
+@media (max-width: 1160px) { .app-title small, .pick span { display: none; } }
 @media (max-width: 859px) {
   body { grid-template: "head" auto "ban" auto "tabs" auto "panel" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .only-narrow { display: block; }
   .titlebar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
-  .app-title small, .pick span, .titlebar .grow { display: none; }
+  .titlebar .grow { display: none; }
   .status-banner { padding: 8px 12px; gap: 6px 14px; }
   .right-tabs, .panel { border-left: 0; }
   .rtab { flex: 1; padding: 9px 6px; }
   .tree { grid-area: panel; }
-  body[data-tab="tree"] .panel, body:not([data-tab="tree"]) .tree { visibility: hidden; }
+  body[data-tab="tree"] .panel { display: none; }
+  body:not([data-tab="tree"]) .tree { visibility: hidden; }
+  .titlebar select { max-width: 130px; }
   .topo-btn, .titlebar select, .sb-pill { padding: 8px 13px; }
 }
 @media (max-height: 620px) { .footer-bar { display: none; } .titlebar { padding-block: 6px; } .status-banner { padding-block: 5px; } }

@@ -130,7 +130,7 @@
       if (msg.model && msg.model !== '<synthetic>') this.model = msg.model;
       if (msg.usage && msg.id) this.turn.usage.set(msg.id, msg.usage); // the same numbers are repeated on every line of a message
       for (const p of parts) {
-        if (p.type === 'thinking') this.turn.thought = true;
+        this.turn.thought = true; // whatever it wrote, the model worked for it
         if (p.type === 'tool_use') this.call(p.id, p.name, p.input, at, msg.id);
       }
       this.turn.stop = msg.stop_reason || '';

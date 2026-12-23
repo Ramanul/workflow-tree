@@ -10,9 +10,14 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "pack": "node tools/pack.mjs"
   },
   "devDependencies": {
-    "electron": "^35.7.5"
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

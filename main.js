@@ -1,9 +1,11 @@
 'use strict';
-// The desktop shell: one window, one reader. It opens no network connection and starts no server.
+// The desktop shell: one window, one reader. It opens no network connection. It listens on the local network only while
+// the person has the page for their phone turned on (core/share.js).
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { ClaudeSource } = require('./core/claude');
+const { Share } = require('./core/share');
 
 // A portable copy keeps its own settings in a folder next to the program, so it leaves nothing on the computer.
 // AppImage and the portable .exe say where they were started from. If that place cannot be written, the usual one is used.
@@ -25,20 +27,27 @@ function log(what) {
 process.on('uncaughtException', log);
 process.on('unhandledRejection', log);
 
-let win = null, last = '', reading = false, lastError = '';
+let win = null, latest = null, last = '', reading = false, lastError = '';
 const source = new ClaudeSource();
 
 async function look() {
   if (reading || !win || win.isDestroyed()) return;
   reading = true;
   try {
-    const state = await source.read(), text = JSON.stringify(Object.assign({}, state, { at: 0 }));
+    const state = latest = await source.read(), text = JSON.stringify(Object.assign({}, state, { at: 0 }));
     win.webContents.send('state', text === last ? { same: true, at: state.at } : state);
     last = text; lastError = '';
   } catch (e) {
     if (String(e) !== lastError) { lastError = String(e); log(e); } // the window notices by itself that no data comes
   } finally { reading = false; }
 }
+
+const share = new Share({ state: () => latest, onStop: (why) => { if (win && !win.isDestroyed()) win.webContents.send('share-end', why); } });
+ipcMain.handle('share', async (e, on) => {
+  if (!win || e.sender !== win.webContents) return null;
+  if (!on) { share.stop(); return null; }
+  try { return await share.start(app.commandLine.getSwitchValue('share-host') || ''); } catch (err) { if (err.code !== 'NONET') log(err); return { error: err.code || String(err.message) }; }
+});
 
 const FILE = path.join(__dirname, 'ui', 'index.html');
 function open() {
@@ -47,13 +56,13 @@ function open() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; share.stop(); });
   // The page is only ever the local file; everything else stays closed.
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.session.setPermissionRequestHandler((w, p, done) => done(false));
   win.webContents.on('render-process-gone', (e, d) => { log('window process gone: ' + d.reason); if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) { last = ''; win.reload(); } });
-  win.webContents.on('did-finish-load', () => { last = ''; look(); });
+  win.webContents.on('did-finish-load', () => { last = ''; share.stop(); look(); }); // a reloaded page has forgotten the link
   win.loadFile(FILE, { query: app.commandLine.hasSwitch('demo') ? { demo: '1' } : {} });
 }
 

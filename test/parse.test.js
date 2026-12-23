@@ -67,6 +67,8 @@ test('thinking is shown only when it works and no tool is open; a step never see
   const t = run(new Script().ask());
   assert.equal(stepsOf(t.turn, true)[4].state, 'running'); assert.equal(stepsOf(t.turn, false)[4].state, 'none');
   for (const k of [2, 3, 5, 6, 7]) assert.equal(stepsOf(t.turn, true)[k].state, 'none');
+  const u = run(new Script().ask().use('Read', { file_path: 'a.js' })); // the model chose this step, so it did think
+  assert.equal(stepsOf(u.turn, true)[4].state, 'ok');
 });
 
 test('a call left open by a stopped session is unfinished, not running and not done', () => {

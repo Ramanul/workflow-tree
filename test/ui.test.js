@@ -9,7 +9,7 @@ const state = require('../core/state');
 
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const OWN = ['ui/app.js', 'ui/link.js', 'ui/themes.js', 'ui/art-dom.js', 'ui/art-skins.js', 'ui/flow-colors.js', 'ui/index.html', 'ui/app.css', 'core/parse.js', 'core/state.js', 'core/claude.js', 'main.js', 'preload.js'];
+const OWN = ['ui/app.js', 'ui/link.js', 'ui/themes.js', 'ui/art-dom.js', 'ui/art-skins.js', 'ui/flow-colors.js', 'ui/index.html', 'ui/app.css', 'core/parse.js', 'core/state.js', 'core/claude.js', 'core/share.js', 'main.js', 'preload.js'];
 
 test('both languages have the same texts, with the same places to fill in', () => {
   assert.deepStrictEqual(Object.keys(TEXT.ro).sort(), Object.keys(TEXT.en).sort());
@@ -25,7 +25,7 @@ test('every text the code asks for exists, and every text is used', () => {
   const code = read('ui/app.js') + read('ui/index.html') + read('ui/i18n.js').slice(read('ui/i18n.js').indexOf('const LANGS'));
   const asked = new Set([...code.matchAll(/\bT\('([\w.]+)'[,)]/g), ...code.matchAll(/data-t="([\w.]+)"/g)].map((m) => m[1]));
   for (const k of asked) assert.ok(k in TEXT.en, 'missing ' + k);
-  const made = /^(badge|do|why|status|step|tip|leaf|key|theme|help|result|empty|req|st)\./; // built from a code at run time, checked below
+  const made = /^(badge|do|why|status|step|tip|leaf|key|theme|help|result|empty|req|st|phone\.off)\./; // built from a code at run time, checked below
   const literal = new Set([...code.matchAll(/'([\w.]+)'/g)].map((m) => m[1]));
   for (const k of Object.keys(TEXT.en)) assert.ok(asked.has(k) || literal.has(k) || made.test(k), 'unused ' + k);
 });

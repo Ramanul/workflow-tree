@@ -10,10 +10,11 @@
   const setHtml = (el, s) => { if (el.__html !== s) { el.__html = s; el.innerHTML = s; } };
   const LOST_MS = 12000;
 
-  let real = null, realAt = 0, demo = null, state = null, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false;
+  let real = null, realAt = 0, demo = null, state = null, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '';
+  const startAt = Date.now();
 
   // An error must never leave old data on screen looking alive: it is written on the page, with its text.
-  function notice() { setText($('note'), crash ? T('crash', { x: crash }) : plain ? T('theme.fallback') : ''); }
+  function notice() { setText($('note'), crash ? T('crash', { x: crash }) : phoneNote ? T(phoneNote) : plain ? T('theme.fallback') : ''); }
   function failed(e) { const s = String((e && (e.message || e.reason)) || e).slice(0, 200); if (crash) return; crash = s; if (window.wt && window.wt.report) window.wt.report(String((e && ((e.error && e.error.stack) || (e.reason && e.reason.stack))) || s).slice(0, 2000)); notice(); }
   addEventListener('error', failed); addEventListener('unhandledrejection', failed);
 
@@ -97,7 +98,7 @@
       const s = tree.steps[id], more = s.fails && s.state !== 'fail' ? ' · ' + T('errors', { n: s.fails }) : '';
       let info;
       if (s.state === 'none') info = T(working ? 'st.none' : 'st.none.off');
-      else if (id === 4 && !s.count) info = T(s.state === 'running' ? 'st.running.think' : 'st.ok.think');
+      else if (id === 4 && !s.count) info = T(s.state === 'running' ? 'st.running.think' : scope.some((x) => x.calls) ? 'st.ok.think' : 'st.ok.answer');
       else if (s.state === 'running') info = (s.running > 1 ? T('st.many', { n: s.running }) : id === 4 ? T('st.running.think') : act(s.kind, s.target)) + ' · ' + count(s) + more;
       else if (s.state === 'fail') info = T('st.fail') + ' · ' + count(s);
       else if (s.state === 'unfinished') info = T('st.unfinished') + ' · ' + count(s) + more;
@@ -162,14 +163,14 @@
 
   // ---------- everything in words ----------
   function render() {
-    const now = Date.now(), lost = Boolean(!demo && real && now - realAt > LOST_MS);
+    const now = Date.now(), lost = !demo && now - (realAt || startAt) > LOST_MS;
     state = demo ? demo.read(now, WTText.lang) : real;
     const badge = $('badge'), say = demo ? 'badge.demo' : lost ? 'badge.lost' : state ? 'badge.live' : 'badge.reading';
     badge.className = 'topo-pill' + (demo ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
     badge.classList.toggle('hidden', Boolean(state && !state.source.found));
-    setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - realAt) });
+    setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - (realAt || startAt)) });
     $('demo').classList.toggle('hidden', Boolean(demo && WTLink.kind === 'none')); setText($('demo'), T(demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo));
-    if (!state) { empty('reading'); $('banner').className = 'status-banner'; setText($('now-text'), T('empty.reading')); $('turn').classList.add('hidden'); return; }
+    if (!state) { empty(!lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); return; }
     const tot = state.totals, at = lost ? realAt : now; // without new data the durations stop too
     if (focus && !state.sessions.some((s) => s.id === focus)) focus = '';
     const one = state.sessions.find((s) => s.id === focus), by = (k) => state.sessions.filter((s) => s.status === k);
@@ -270,7 +271,7 @@
     setHtml($('langs'), WTText.LANGS.map((l) => '<button class="topo-btn" type="button" data-lang="' + l + '">' + l.toUpperCase() + '</button>').join('')); $('langs').setAttribute('aria-label', T('lbl.lang'));
     for (const b of $('langs').children) { const on = b.dataset.lang === WTText.lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
     setHtml($('keys'), [['run', '--run'], ['ok', '--ok'], ['warn', '--warn'], ['fail', '--fail'], ['none', '--faint']].map(([k, c]) => '<span style="--c:var(' + c + ')">' + esc(T('key.' + k)) + '</span>').join(''));
-    notice(); render(); place();
+    phoneWords(); notice(); render(); place();
   }
   function tab(id) { document.body.dataset.tab = id; for (const b of $('tabs').children) { const on = b.dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); } dirty = true; }
   function pick(id) { focus = focus === id ? '' : id; render(); }
@@ -281,6 +282,23 @@
       + ['help.5', 'help.6', 'help.7'].map(p).join('') + (dir ? '<h3>' + esc(T('help.places')) + '</h3><code>' + esc(dir) + '</code>' : '') + '<form method="dialog"><button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
     $('help').showModal();
   }
+
+  // ---------- the page for a phone (core/share.js), only from the desktop window ----------
+  function phoneWords() { const b = $('phone-btn'); b.classList.toggle('hidden', !WTLink.share); b.classList.toggle('active', Boolean(phone)); setText(b, T(phone ? 'btn.phone.on' : 'btn.phone')); if ($('phone').open) phoneBox(''); }
+  function phoneBox(problem) {
+    const p = (k) => '<p>' + esc(T(k)) + '</p>'; let html = '<h2>' + esc(T('phone.title')) + '</h2>';
+    if (phone) { const q = qrcode(0, 'M'); q.addData(phone.url); q.make(); html += p('phone.scan') + '<div class="qr">' + q.createSvgTag({ cellSize: 5, margin: 20, scalable: true }) + '</div><code>' + esc(phone.url) + '</code>' + p('phone.while') + p('phone.3'); }
+    else html += p('phone.1') + p('phone.2') + p('phone.3') + (WTLink.platform === 'win32' ? p('phone.windows') : '') + (problem ? '<p class="err" role="alert">' + esc(problem) + '</p>' : '');
+    $('phone').innerHTML = html + '<form method="dialog"><button class="topo-btn' + (phone ? '' : ' active') + '" type="button" data-share>' + esc(T(phone ? 'phone.stop' : 'phone.start')) + '</button> <button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
+  }
+  $('phone-btn').onclick = () => { phoneNote = ''; notice(); phoneBox(''); $('phone').showModal(); };
+  $('phone').onclick = async (e) => {
+    if (!e.target.closest('[data-share]')) return;
+    e.target.disabled = true;
+    const r = await WTLink.share(!phone); phone = r && r.url ? r : null; phoneWords();
+    phoneBox(!r || !r.error ? '' : r.error === 'NONET' ? T('phone.nonet') : T('phone.failed', { x: r.error }));
+  };
+  if (WTLink.onShareEnd) WTLink.onShareEnd((why) => { phone = null; phoneNote = 'phone.off.' + why; phoneWords(); notice(); });
 
   $('theme').onchange = (e) => { Themes.use(e.target.value); store.set('theme', Themes.current.id); place(); };
   $('langs').onclick = (e) => { const l = e.target.dataset.lang; if (l) { WTText.set(l); store.set('lang', l); words(); } };
