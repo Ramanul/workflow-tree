@@ -48,34 +48,42 @@ class Share {
     const root = path.join(__dirname, '..'), out = {};
     for (const [name, dir] of Object.entries(FILES)) out['/' + name] = [TYPE[name.split('.').pop()], fs.readFileSync(path.join(root, dir, name))];
     // The server says the rules itself; the page's own copy allows file: addresses, which make no sense here
-    out['/'] = [TYPE.html, Buffer.from(fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, '').replace('../core/', 'core/').replace('../core/', 'core/'))];
+    out['/'] = [TYPE.html, Buffer.from(fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, '').replaceAll('../core/', 'core/'))];
     return out;
   }
 
   // host: one of the addresses offered before, or empty for the likeliest
   async start(host) {
+    const turn = this.turn = (this.turn || 0) + 1; // of two starts at once, only the last one stays
     const own = host === '127.0.0.1' ? [host] : await localAddresses(), at = own.includes(host) ? host : own[0];
+    const late = () => { if (turn !== this.turn) throw Object.assign(new Error('another start came after this one'), { code: 'CANCELLED' }); };
+    late();
     if (this.server && this.info.host === at) return this.info;
-    this.stop();
+    this.close();
     if (!at) throw Object.assign(new Error('no private network'), { code: 'NONET' });
     this.files = this.files || this.load();
-    this.key = crypto.randomBytes(16).toString('base64url');
     const server = http.createServer((q, r) => this.answer(q, r));
     server.maxConnections = 24; server.headersTimeout = 5000; server.requestTimeout = 5000; server.keepAliveTimeout = 8000;
     await new Promise((ok, no) => { server.once('error', no); server.listen(0, at, ok); });
+    try { late(); } catch (e) { server.close(); throw e; }
     server.on('error', () => this.stop('error'));
-    this.server = server; this.origin = at + ':' + server.address().port;
+    this.server = server; this.key = crypto.randomBytes(16).toString('base64url'); this.origin = at + ':' + server.address().port;
     this.info = { url: 'http://' + this.origin + '/#' + this.key, host: at, others: own.filter((a) => a !== at) };
     this.watch = setInterval(() => { if (!stillMine(at)) this.stop('network'); }, 5000); this.watch.unref();
     return this.info;
   }
 
   stop(why) {
-    if (!this.server) return;
+    this.turn = (this.turn || 0) + 1; // a start still on its way is called off too
+    if (this.close() && why && this.o.onStop) this.o.onStop(why);
+  }
+
+  close() {
+    if (!this.server) return false;
     clearInterval(this.watch);
     const s = this.server; this.server = null; this.key = ''; this.info = null;
     s.close(); s.closeAllConnections();
-    if (why && this.o.onStop) this.o.onStop(why);
+    return true;
   }
 
   answer(q, r) {

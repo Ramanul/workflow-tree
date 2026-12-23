@@ -24,6 +24,7 @@ function log(what) {
   const file = path.join(app.getPath('userData'), 'errors.log'), line = new Date().toISOString() + ' ' + app.getVersion() + ' ' + String((what && what.stack) || what) + '\n';
   try { if (fs.existsSync(file) && fs.statSync(file).size > 200000) fs.renameSync(file, file + '.old'); fs.appendFileSync(file, line); } catch { process.stderr.write(line); }
 }
+app.setAppUserModelId('io.github.ramanul.workflowtree'); // its own place on the Windows taskbar
 process.on('uncaughtException', log);
 process.on('unhandledRejection', log);
 
@@ -46,7 +47,7 @@ const share = new Share({ state: () => latest, onStop: (why) => { if (win && !wi
 ipcMain.handle('share', async (e, on) => {
   if (!win || e.sender !== win.webContents) return null;
   if (!on) { share.stop(); return null; }
-  try { return await share.start(typeof on === 'string' ? on : app.commandLine.getSwitchValue('share-host')); } catch (err) { if (err.code !== 'NONET') log(err); return { error: err.code || String(err.message) }; }
+  try { return await share.start(typeof on === 'string' ? on : app.commandLine.getSwitchValue('share-host')); } catch (err) { if (err.code !== 'NONET' && err.code !== 'CANCELLED') log(err); return { error: err.code || String(err.message) }; }
 });
 
 const FILE = path.join(__dirname, 'ui', 'index.html');

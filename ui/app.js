@@ -295,7 +295,7 @@
   $('phone').onclick = async (e) => {
     const b = e.target.closest('[data-share]'); if (!b) return;
     b.disabled = true;
-    const r = await WTLink.share(b.dataset.share || !phone); phone = r && r.url ? r : null; phoneWords();
+    const r = await WTLink.share(b.dataset.share || !phone); if (r && r.error === 'CANCELLED') return; // a later press decides phone = r && r.url ? r : null; phoneWords();
     phoneBox(!r || !r.error ? '' : r.error === 'NONET' ? T('phone.nonet') : T('phone.failed', { x: r.error }));
   };
   if (WTLink.onShareEnd) WTLink.onShareEnd((why) => { phone = null; phoneNote = 'phone.off.' + why; phoneWords(); notice(); });

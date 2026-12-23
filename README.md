@@ -19,8 +19,9 @@ You do not need to be a programmer to read it. Every step has a plain explanatio
 even on a USB stick, and open `Workflow Tree.exe`. There is no installer. Its settings stay in the folder
 `WorkflowTree-data` next to the program, so deleting the folder removes everything.
 
-Windows may say it does not recognise the app, because it is not signed (a certificate costs money). Choose *More info*,
-then *Run anyway*, only if you downloaded it from this page.
+The app is not signed yet, so Windows may warn you the first time. If you downloaded it from this page, choose *More info*,
+then *Run anyway*. The program file is Electron's official one, unchanged, which is why it has Electron's icon in the
+folder. If Smart App Control blocks it on your computer, leave that protection on and start the app from source instead.
 
 **From source, on any system with [Node.js](https://nodejs.org) 22.12 or newer:**
 

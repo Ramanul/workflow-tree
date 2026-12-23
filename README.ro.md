@@ -19,8 +19,10 @@ Nu trebuie să știi programare. Fiecare pas are o explicație simplă: ține cu
 Snapdragon), dezarhiveaz-o oriunde, chiar și pe un stick, și deschide `Workflow Tree.exe`. Nu se instalează nimic.
 Setările stau în dosarul `WorkflowTree-data`, lângă program. Dacă ștergi dosarul aplicației, dispare tot.
 
-Windows poate spune că nu recunoaște aplicația, pentru că nu este semnată (certificatul costă bani). Alege *Mai multe
-informații*, apoi *Executați oricum*, doar dacă ai descărcat-o de pe pagina aceasta.
+Aplicația nu este semnată încă, deci Windows te poate avertiza prima dată. Dacă ai descărcat-o de pe pagina aceasta, alege
+*Mai multe informații*, apoi *Executați oricum*. Fișierul programului este cel oficial de la Electron, neschimbat, de
+aceea are în dosar iconița Electron. Dacă Smart App Control îl blochează pe calculatorul tău, lasă protecția pornită și
+pornește aplicația din cod.
 
 **Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 22.12 sau mai nou:** `npm install`, apoi `npm start`.
 

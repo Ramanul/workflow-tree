@@ -50,6 +50,16 @@ test('a new start has a new key and the old one is worth nothing', async (t) => 
   assert.notEqual(key, x.key); assert.equal((await ask(base + '/state', { headers: x.me })).code, 403);
 });
 
+test('two starts at once leave only one page open, and a stop calls off a start on its way', async (t) => {
+  const s = new Share({ state: () => STATE }); t.after(() => s.stop());
+  const both = await Promise.allSettled([s.start('127.0.0.1'), s.start('127.0.0.1')]);
+  assert.deepEqual(both.map((r) => r.status), ['rejected', 'fulfilled']); assert.equal(both[0].reason.code, 'CANCELLED');
+  assert.equal((await ask(both[1].value.url.split('#')[0])).code, 200);
+  s.stop();
+  const p = s.start('127.0.0.1'); s.stop();
+  await assert.rejects(p, { code: 'CANCELLED' }); assert.equal(s.server, null);
+});
+
 test('a VPN or a virtual machine is not taken for the home network', () => {
   const v4 = (address) => [{ family: 'IPv4', internal: false, address }];
   const nets = { 'NordVPN Tunnel': v4('10.5.0.2'), 'vEthernet (WSL)': v4('172.31.0.1'), Ethernet: v4('192.168.0.7'), 'Wi-Fi': v4('192.168.1.5'), tun0: v4('10.8.0.2'), Public: v4('8.8.8.8'), 'Loopback Pseudo-Interface 1': [{ family: 'IPv4', internal: true, address: '127.0.0.1' }] };
