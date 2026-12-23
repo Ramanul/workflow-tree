@@ -3,3 +3,4 @@ dist/
 WorkflowTree-data/
 *.log
 .DS_Store
+media/

@@ -10,7 +10,7 @@
   const setHtml = (el, s) => { if (el.__html !== s) { el.__html = s; el.innerHTML = s; } };
   const LOST_MS = 12000;
 
-  let real = null, realAt = 0, demo = null, state = null, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '';
+  let real = null, realAt = 0, demo = null, state = null, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '', expired = false;
   const startAt = Date.now();
 
   // An error must never leave old data on screen looking alive: it is written on the page, with its text.
@@ -163,14 +163,14 @@
 
   // ---------- everything in words ----------
   function render() {
-    const now = Date.now(), lost = !demo && now - (realAt || startAt) > LOST_MS;
+    const now = Date.now(), lost = !demo && (expired || now - (realAt || startAt) > LOST_MS);
     state = demo ? demo.read(now, WTText.lang) : real;
     const badge = $('badge'), say = demo ? 'badge.demo' : lost ? 'badge.lost' : state ? 'badge.live' : 'badge.reading';
     badge.className = 'topo-pill' + (demo ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
     badge.classList.toggle('hidden', Boolean(state && !state.source.found));
     setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - (realAt || startAt)) });
     $('demo').classList.toggle('hidden', Boolean(demo && WTLink.kind === 'none')); setText($('demo'), T(demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo));
-    if (!state) { empty(!lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); return; }
+    if (!state) { empty(expired ? 'expired' : !lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); return; }
     const tot = state.totals, at = lost ? realAt : now; // without new data the durations stop too
     if (focus && !state.sessions.some((s) => s.id === focus)) focus = '';
     const one = state.sessions.find((s) => s.id === focus), by = (k) => state.sessions.filter((s) => s.status === k);
@@ -188,15 +188,15 @@
     $('all').classList.toggle('hidden', !one);
     drawCards(at); drawJournal();
     const src = state.source;
-    empty(!src.found ? 'missing' : src.error ? 'denied' : !state.sessions.length ? 'none' : '');
+    empty(!demo && expired ? 'expired' : !src.found ? 'missing' : src.error ? 'denied' : state.sessions.length ? '' : src.unreadable ? 'format' : 'none');
     dirty = true;
   }
 
   function empty(why) {
-    const box = $('empty'); box.classList.toggle('hidden', !why); $('labels').classList.toggle('hidden', Boolean(why)); $('scope').parentNode.classList.toggle('hidden', Boolean(why));
+    const box = $('empty'); box.classList.toggle('hidden', !why); document.body.classList.toggle('is-empty', Boolean(why)); $('labels').classList.toggle('hidden', Boolean(why)); $('scope').parentNode.classList.toggle('hidden', Boolean(why));
     if (!why) return;
     const dir = state && state.source.dir, p = why === 'reading' ? '' : '<p>' + esc(T('empty.' + why + '.p')) + '</p>';
-    setHtml(box, '<h2>' + esc(T('empty.' + why)) + '</h2>' + p + (dir && why !== 'none' ? '<code>' + esc(dir) + '</code>' : '') + (why === 'reading' ? '' : '<button class="topo-btn" type="button" data-demo>' + esc(T('btn.demo')) + '</button>'));
+    setHtml(box, '<h2>' + esc(T('empty.' + why)) + '</h2>' + p + (state && state.source.unreadable ? '<p class="err">' + esc(T('unreadable', { n: state.source.unreadable })) + '</p>' : '') + (dir && (why === 'missing' || why === 'denied') ? '<code>' + esc(dir) + '</code>' : '') + (why === 'reading' ? '' : '<button class="topo-btn" type="button" data-demo>' + esc(T('btn.demo')) + '</button>'));
   }
 
   // ---------- drawing ----------
@@ -287,15 +287,15 @@
   function phoneWords() { const b = $('phone-btn'); b.classList.toggle('hidden', !WTLink.share); b.classList.toggle('active', Boolean(phone)); setText(b, T(phone ? 'btn.phone.on' : 'btn.phone')); if ($('phone').open) phoneBox(''); }
   function phoneBox(problem) {
     const p = (k) => '<p>' + esc(T(k)) + '</p>'; let html = '<h2>' + esc(T('phone.title')) + '</h2>';
-    if (phone) { const q = qrcode(0, 'M'); q.addData(phone.url); q.make(); html += p('phone.scan') + '<div class="qr">' + q.createSvgTag({ cellSize: 5, margin: 20, scalable: true }) + '</div><code>' + esc(phone.url) + '</code>' + p('phone.while') + p('phone.3'); }
+    if (phone) { const q = qrcode(0, 'M'); q.addData(phone.url); q.make(); html += p('phone.scan') + '<div class="qr">' + q.createSvgTag({ cellSize: 5, margin: 20, scalable: true }) + '</div><code>' + esc(phone.url) + '</code>' + p('phone.while') + '<p>' + esc(T('phone.trouble')) + '</p>' + (WTLink.platform === 'win32' ? p('phone.windows') : '') + (phone.others.length ? p('phone.other') + '<p>' + phone.others.map((a) => '<button class="topo-btn" type="button" data-share="' + esc(a) + '">' + esc(a) + '</button>').join(' ') + '</p>' : ''); }
     else html += p('phone.1') + p('phone.2') + p('phone.3') + (WTLink.platform === 'win32' ? p('phone.windows') : '') + (problem ? '<p class="err" role="alert">' + esc(problem) + '</p>' : '');
     $('phone').innerHTML = html + '<form method="dialog"><button class="topo-btn' + (phone ? '' : ' active') + '" type="button" data-share>' + esc(T(phone ? 'phone.stop' : 'phone.start')) + '</button> <button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
   }
   $('phone-btn').onclick = () => { phoneNote = ''; notice(); phoneBox(''); $('phone').showModal(); };
   $('phone').onclick = async (e) => {
-    if (!e.target.closest('[data-share]')) return;
-    e.target.disabled = true;
-    const r = await WTLink.share(!phone); phone = r && r.url ? r : null; phoneWords();
+    const b = e.target.closest('[data-share]'); if (!b) return;
+    b.disabled = true;
+    const r = await WTLink.share(b.dataset.share || !phone); phone = r && r.url ? r : null; phoneWords();
     phoneBox(!r || !r.error ? '' : r.error === 'NONET' ? T('phone.nonet') : T('phone.failed', { x: r.error }));
   };
   if (WTLink.onShareEnd) WTLink.onShareEnd((why) => { phone = null; phoneNote = 'phone.off.' + why; phoneWords(); notice(); });
@@ -330,7 +330,7 @@
   Themes.use(ask.get('theme') || store.get('theme') || 'adanc');
   if (ask.has('demo') || WTLink.kind === 'none') demo = WTDemo.create(Date.now());
   tab('sessions'); words();
-  WTLink.onState((s) => { if (!s.same) real = s; realAt = Date.now(); if (!demo) render(); });
+  WTLink.onState((s) => { if (s.expired) { expired = true; render(); return; } if (!s.same) real = s; realAt = Date.now(); if (!demo) render(); });
   setInterval(() => { if (!document.hidden) render(); }, 1000);
   requestAnimationFrame(frame);
 }());

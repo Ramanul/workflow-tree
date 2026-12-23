@@ -46,7 +46,7 @@ const share = new Share({ state: () => latest, onStop: (why) => { if (win && !wi
 ipcMain.handle('share', async (e, on) => {
   if (!win || e.sender !== win.webContents) return null;
   if (!on) { share.stop(); return null; }
-  try { return await share.start(app.commandLine.getSwitchValue('share-host') || ''); } catch (err) { if (err.code !== 'NONET') log(err); return { error: err.code || String(err.message) }; }
+  try { return await share.start(typeof on === 'string' ? on : app.commandLine.getSwitchValue('share-host')); } catch (err) { if (err.code !== 'NONET') log(err); return { error: err.code || String(err.message) }; }
 });
 
 const FILE = path.join(__dirname, 'ui', 'index.html');

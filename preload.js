@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('wt', {
   kind: 'desktop',
   platform: process.platform,
   onState: (cb) => { ipcRenderer.on('state', (e, s) => cb(s)); },
-  share: (on) => ipcRenderer.invoke('share', Boolean(on)),
+  share: (on) => ipcRenderer.invoke('share', on), // true, false or one of the addresses offered
   onShareEnd: (cb) => { ipcRenderer.on('share-end', (e, why) => cb(String(why))); },
   report: (text) => ipcRenderer.send('report', String(text)),
 });

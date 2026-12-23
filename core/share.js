@@ -2,9 +2,10 @@
 // "On your phone": a small read-only page of the same window, for a phone or tablet on the same Wi-Fi.
 // Off until the person turns it on, and off again when the app closes, when they stop it or when the network changes.
 //  - listens on one private address only, never on all of them, and answers only to that address (Host is checked)
-//  - a new random key every time; the link holds it once, then it moves into a cookie the page cannot read
+//  - a new random key of 128 bits every time. It stands after the # in the link, a part browsers never send; the page
+//    sends it only with the question for the state. So the link also works after "open in Chrome" or a reload.
+//  - without the key a visitor gets the empty page, which is public code anyway, and never the state
 //  - only GET, only the files listed here, all kept in memory; the state goes out without the folder path
-//  - too many wrong keys stop it
 const http = require('http');
 const crypto = require('crypto');
 const dgram = require('dgram');
@@ -19,17 +20,22 @@ const SAFE = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Resource-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
-const MAX_WRONG = 20;
-
-// The address other devices in the house can reach: the one used by default for outside traffic. Nothing is sent to find it.
-function localAddress() {
+// The addresses of this computer that a phone in the house may reach, the likeliest first. A VPN or a virtual machine has
+// private addresses too, which a phone cannot reach, so they are left out by name; the person can try the others.
+const NOT_HOME = /vethernet|virtual|vmware|vbox|hyper-v|wsl|docker|podman|br-|virbr|veth|tailscale|zerotier|hamachi|vpn|wireguard|^wg|^tun|^tap|utun|ppp|loopback|bluetooth/i;
+function pickAddresses(nets, usual) {
+  const all = Object.entries(nets).flatMap(([name, l]) => (l || []).filter((a) => a.family === 'IPv4' && !a.internal && PRIVATE.test(a.address) && !NOT_HOME.test(name)).map((a) => a.address));
+  return [...new Set(all)].sort((a, b) => (b === usual) - (a === usual));
+}
+// The address used by default for outside traffic. Connecting UDP sends no packet; the target is a reserved test address.
+function usualAddress() {
   return new Promise((done) => {
-    const s = dgram.createSocket('udp4');
-    const end = (a) => { try { s.close(); } catch (_) { /* already closed */ } done(a && PRIVATE.test(a) ? a : ''); };
+    const s = dgram.createSocket('udp4'), end = (a) => { try { s.close(); } catch (_) { /* already closed */ } done(a); };
     s.on('error', () => end(''));
-    s.connect(9, '192.0.2.1', () => end(s.address().address)); // a reserved test address; connecting UDP sends no packet
+    s.connect(9, '192.0.2.1', () => end(s.address().address));
   });
 }
+const localAddresses = async () => pickAddresses(os.networkInterfaces(), await usualAddress());
 const stillMine = (host) => host === '127.0.0.1' || Object.values(os.networkInterfaces()).some((l) => (l || []).some((a) => a.address === host));
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const forPhone = (state) => Object.assign({}, state, { source: Object.assign({}, state.source, { dir: '' }) });
@@ -46,18 +52,20 @@ class Share {
     return out;
   }
 
+  // host: one of the addresses offered before, or empty for the likeliest
   async start(host) {
-    if (this.server) return this.info;
-    const at = host || await localAddress();
+    const own = host === '127.0.0.1' ? [host] : await localAddresses(), at = own.includes(host) ? host : own[0];
+    if (this.server && this.info.host === at) return this.info;
+    this.stop();
     if (!at) throw Object.assign(new Error('no private network'), { code: 'NONET' });
     this.files = this.files || this.load();
-    this.key = crypto.randomBytes(16).toString('base64url'); this.wrong = 0;
+    this.key = crypto.randomBytes(16).toString('base64url');
     const server = http.createServer((q, r) => this.answer(q, r));
     server.maxConnections = 24; server.headersTimeout = 5000; server.requestTimeout = 5000; server.keepAliveTimeout = 8000;
     await new Promise((ok, no) => { server.once('error', no); server.listen(0, at, ok); });
     server.on('error', () => this.stop('error'));
     this.server = server; this.origin = at + ':' + server.address().port;
-    this.info = { url: 'http://' + this.origin + '/k/' + this.key, address: this.origin };
+    this.info = { url: 'http://' + this.origin + '/#' + this.key, host: at, others: own.filter((a) => a !== at) };
     this.watch = setInterval(() => { if (!stillMine(at)) this.stop('network'); }, 5000); this.watch.unref();
     return this.info;
   }
@@ -75,17 +83,15 @@ class Share {
     const no = (code, text) => send(code, 'text/plain; charset=utf-8', text);
     if (!this.server || q.headers.host !== this.origin) return no(421, 'Wrong address');
     if (q.method !== 'GET' && q.method !== 'HEAD') return no(405, 'Read only');
-    const url = q.url.split('?')[0], link = /^\/k\/([\w-]{1,64})$/.exec(url);
-    if (link) {
-      if (!same(link[1], this.key)) { if (++this.wrong >= MAX_WRONG) setImmediate(() => this.stop('wrong')); return no(403, 'This link is no longer valid. Scan the code again.\nLinkul nu mai este valabil. Scaneaza codul din nou.'); }
-      return send(303, 'text/plain', '', { Location: '/', 'Set-Cookie': 'wt=' + this.key + '; HttpOnly; SameSite=Lax; Path=/' });
+    const url = q.url.split('?')[0];
+    if (url === '/state') {
+      if (!same(q.headers['x-key'] || '', this.key)) return no(403, 'Wrong key');
+      const s = this.o.state();
+      return s ? send(200, TYPE.json, JSON.stringify(forPhone(s))) : no(503, 'Not ready');
     }
-    const has = /(?:^|;\s*)wt=([\w-]+)/.exec(q.headers.cookie || '');
-    if (!has || !same(has[1], this.key)) return no(403, 'Scan the code shown in the app on your computer.\nScaneaza codul din aplicatia de pe calculator.');
-    if (url === '/state') { const s = this.o.state(); return s ? send(200, TYPE.json, JSON.stringify(forPhone(s))) : no(503, 'Not ready'); }
     const f = Object.prototype.hasOwnProperty.call(this.files, url) ? this.files[url] : null;
     return f ? send(200, f[0], f[1]) : no(404, 'Not here');
   }
 }
 
-module.exports = { Share, localAddress, PRIVATE };
+module.exports = { Share, pickAddresses, PRIVATE };

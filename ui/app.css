@@ -129,7 +129,8 @@ html[data-art] .lbl { background: radial-gradient(closest-side, color-mix(in srg
   .rtab { flex: 1; padding: 9px 6px; }
   .tree { grid-area: panel; }
   body[data-tab="tree"] .panel { display: none; }
-  body:not([data-tab="tree"]) .tree { visibility: hidden; }
+  body:not([data-tab="tree"]):not(.is-empty) .tree { visibility: hidden; }
+  body.is-empty :is(.panel, .right-tabs) { display: none; }
   .titlebar select { max-width: 130px; }
   .topo-btn, .titlebar select, .sb-pill { padding: 8px 13px; }
 }

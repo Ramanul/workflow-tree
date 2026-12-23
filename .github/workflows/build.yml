@@ -1,0 +1,34 @@
+# Tests on three systems, then makes the portable copies. Runs on a version tag (v1.0.0) or by hand.
+# The copies are attached to the run; putting them in a release is done by a person, after trying them.
+name: build
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, platform: win32, arch: 'x64,arm64' }
+          - { os: ubuntu-latest, platform: linux, arch: 'x64,arm64' }
+          - { os: macos-latest, platform: darwin, arch: 'x64,arm64' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: node tools/pack.mjs ${{ matrix.platform }} ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: workflow-tree-${{ matrix.platform }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
