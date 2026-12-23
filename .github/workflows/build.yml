@@ -24,6 +24,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+        if: matrix.platform != 'linux'
+      - run: xvfb-run -a npm test # the window test needs a screen
+        if: matrix.platform == 'linux'
       - run: node tools/pack.mjs ${{ matrix.platform }} ${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         with:
