@@ -37,7 +37,7 @@ No Claude Code on this computer? Press **See an example**. It is always marked a
 | Windows x64 | tested |
 | Windows ARM | built, not tested on a real ARM computer yet |
 | Linux, macOS | can be built with `npm run pack` on that system, not tested yet |
-| Android, iPhone, iPad | through **On your phone**, see below |
+| Android, iPhone, iPad | through **On your phone**, see below, not tried on a real phone yet |
 
 ## On your phone
 

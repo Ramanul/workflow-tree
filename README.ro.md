@@ -33,7 +33,7 @@ Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Exemplul este mereu
 | Windows x64 | testat |
 | Windows ARM | construit, netestat încă pe un calculator ARM |
 | Linux, macOS | se poate construi cu `npm run pack` pe acel sistem, netestat încă |
-| Android, iPhone, iPad | prin butonul **Pe telefon**, vezi mai jos |
+| Android, iPhone, iPad | prin butonul **Pe telefon**, vezi mai jos, neîncercat încă pe un telefon adevărat |
 
 ## Pe telefon
 
