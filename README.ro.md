@@ -26,7 +26,26 @@ pornește aplicația din cod.
 
 **Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 22.12 sau mai nou:** `npm install`, apoi `npm start`.
 
+**Mod rapid în browser din terminal (fără Electron, pornește pe `127.0.0.1`):**
+
+```
+node bin/workflow-tree.js
+node bin/workflow-tree.js --demo --no-open   # linie live în terminal
+```
+
+Pentru OBS Studio (Browser Source), deschide `/obs` (sau `/obs?compact=1` pentru capsulă flotantă) și apasă `K` pentru a schimba fundalul (`transparent` / `#000000` / `#00ff00`).
+
 Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Exemplul este mereu marcat ca având date inventate.
+
+## Setări și noutăți v1.1
+
+Apasă **Setări** în bara de sus pentru a porni sau opri fiecare funcție local:
+
+- **Cost estimat (echivalent API)** și **prag de buget** opțional (tabel offline; modelele necunoscute rămân *cost necunoscut*, cele locale `$0.00`).
+- **Alerte multi-agent** pentru coliziuni de fișiere (hash local fără căi complete) și bucle repetate Edit -> Test eșuat.
+- **Sunet discret**, **notificări pe ecran** (opt-in) și **număr în titlul ferestrei** când te așteaptă o sesiune.
+- **Istoric ture (ultimele 50)** cu salvare opțională după închidere (oprit implicit) și **Copiază / Descarcă `.md`** (doar metadate, fișierele sensibile sunt redactate).
+- **Mod Sidebar îngust**, **tema Lumină**, **efecte 3D în OBS** și **oprire animație la pierderea focusului** (implicit scade la 0 FPS doar când fereastra e ascunsă).
 
 | Sistem | Stare |
 | --- | --- |

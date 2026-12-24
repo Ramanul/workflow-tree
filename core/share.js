@@ -13,8 +13,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { isSensitiveName } = require('./parse');
+
 const PRIVATE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
-const FILES = { 'i18n.js': 'ui', 'demo.js': 'ui', 'flow-colors.js': 'ui', 'art-skins.js': 'ui', 'themes.js': 'ui', 'art-dom.js': 'ui', 'link.js': 'ui', 'app.js': 'ui', 'app.css': 'ui', 'qr.js': 'ui', 'icon.ico': 'ui', 'core/parse.js': '', 'core/state.js': '' };
+const FILES = {
+  'i18n.js': 'ui', 'demo.js': 'ui', 'flow-colors.js': 'ui', 'art-skins.js': 'ui', 'themes.js': 'ui',
+  'art-dom.js': 'ui', 'notify.js': 'ui', 'link.js': 'ui', 'app.js': 'ui', 'app.css': 'ui', 'qr.js': 'ui', 'icon.ico': 'ui',
+  'core/parse.js': '', 'core/cost.js': '', 'core/health.js': '', 'core/history.js': '', 'core/alerts.js': '', 'core/state.js': '',
+};
 const TYPE = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', ico: 'image/x-icon', html: 'text/html; charset=utf-8', json: 'application/json' };
 const SAFE = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Resource-Policy': 'same-origin',
@@ -38,7 +44,27 @@ function usualAddress() {
 const localAddresses = async () => pickAddresses(os.networkInterfaces(), await usualAddress());
 const stillMine = (host) => host === '127.0.0.1' || Object.values(os.networkInterfaces()).some((l) => (l || []).some((a) => a.address === host));
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-const forPhone = (state) => Object.assign({}, state, { source: Object.assign({}, state.source, { dir: '' }) });
+const redactFile = (name) => (name && isSensitiveName(name) ? '[redacted]' : name);
+const forPhone = (state) => {
+  const h = state && state.health;
+  const cols = h && Array.isArray(h.collisions) ? h.collisions : [];
+  const health = h ? { count: cols.length, collisions: [], loopCount: Number(h.loopCount) || 0, level: h.level || 'ok' } : undefined;
+  const events = Array.isArray(state && state.events) ? state.events.map((e) => Object.assign({}, e, { target: redactFile(e.target) })) : [];
+  const sessions = Array.isArray(state && state.sessions) ? state.sessions.map((s) => {
+    const out = Object.assign({}, s);
+    if (out.now && out.now.target) out.now = Object.assign({}, out.now, { target: redactFile(out.now.target) });
+    if (out.loop && out.loop.target) out.loop = Object.assign({}, out.loop, { target: redactFile(out.loop.target) });
+    if (Array.isArray(out.turns)) out.turns = out.turns.map((t) => Object.assign({}, t, { files: Array.isArray(t.files) ? t.files.map(redactFile) : [] }));
+    return out;
+  }) : [];
+  return Object.assign({}, state, {
+    readOnly: true,
+    source: Object.assign({}, state.source, { dir: '' }),
+    sessions,
+    events,
+    health,
+  });
+};
 
 class Share {
   // o.state() = the newest state or null; o.onStop(why) = told when it stops by itself
@@ -102,4 +128,4 @@ class Share {
   }
 }
 
-module.exports = { Share, pickAddresses, PRIVATE };
+module.exports = { Share, pickAddresses, PRIVATE, FILES, TYPE, SAFE, forPhone };

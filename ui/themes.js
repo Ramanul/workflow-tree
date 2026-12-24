@@ -54,6 +54,9 @@
     { id: 'contrast',
       bg: '#000000', surf: '#1a1a1a', line: '#8c8c8c', faint: '#b8b8b8', text: '#ffffff',
       hues: { ok: '#00ff7f', warn: '#ffe600', fail: '#ff5252', accent: '#00d9ff', accent2: '#00ffd5', info: '#66b3ff', violet: '#d0a8ff' } },
+    { id: 'lumina', invert: true,
+      bg: '#f5f4ef', surf: '#ffffff', line: '#d4d0c5', faint: '#64707d', text: '#161b22',
+      hues: { ok: '#0f766e', warn: '#b45309', fail: '#be123c', accent: '#0369a1', accent2: '#0e7490', info: '#1d4ed8', violet: '#6d28d9' } },
   ];
 
   // Original (default skin) lightness stops of the neutral ramp, measured on the app's own palette.

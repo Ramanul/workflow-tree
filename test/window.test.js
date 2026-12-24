@@ -64,11 +64,18 @@ test('every control of the window does what it says', { skip, timeout: 90000 }, 
     await click('[data-lang=en]'); assert.notEqual(await text('#help-btn'), ro);
 
     const themes = await js(`[...document.getElementById('theme').options].map((o) => o.value)`);
-    assert.ok(themes.length >= 7);
+    assert.ok(themes.length >= 8);
     for (const t of themes) {
       await js(`{ const s = document.getElementById('theme'); s.value = ${JSON.stringify(t)}; s.dispatchEvent(new Event('change')); }`);
       assert.equal(await js('WTSkins.current.id'), t); assert.equal(await text('#note'), '', 'theme ' + t);
     }
+
+    await click('#settings-btn'); assert.equal(await js(`document.getElementById('settings').open`), true);
+    await js(`{ const c = document.getElementById('set-sidebar'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }`);
+    assert.equal(await js(`document.body.classList.contains('is-sidebar')`), true);
+    await js(`{ const c = document.getElementById('set-sidebar'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }`);
+    assert.equal(await js(`document.body.classList.contains('is-sidebar')`), false);
+    await click('#settings form button'); assert.equal(await js(`document.getElementById('settings').open`), false);
 
     await click('#tabs [data-tab=journal]'); assert.equal(await js('document.body.dataset.tab'), 'journal');
     await click('#tabs [data-tab=sessions]'); assert.equal(await js('document.body.dataset.tab'), 'sessions');

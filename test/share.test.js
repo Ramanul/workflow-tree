@@ -33,7 +33,24 @@ test('without the right key there is no state', async (t) => {
 test('the state goes out without the folder path', async (t) => {
   const x = await open(t), r = await ask(x.base + '/state', { headers: x.me });
   assert.equal(r.code, 200); assert.ok(!r.body.includes('someone')); assert.equal(JSON.parse(r.body).source.dir, '');
+  assert.equal(JSON.parse(r.body).readOnly, true);
   assert.ok(STATE.source.dir, 'the original is not changed'); assert.equal(r.head['access-control-allow-origin'], undefined);
+});
+
+test('phone state strips collision file names and redacts sensitive names', async (t) => {
+  const rich = Object.assign({}, STATE, {
+    events: [{ at: 1, sid: 's1', step: 5, kind: 'edit', target: '.env', result: 'ok' }],
+    health: { collisions: [{ fileKey: 'abcd1234', file: 'secret.js', sessionIds: ['s1', 's2'] }], loopCount: 1, level: 'alert' },
+  });
+  const x = await open(t, { state: () => rich });
+  const r = await ask(x.base + '/state', { headers: x.me });
+  const parsed = JSON.parse(r.body);
+  assert.equal(parsed.readOnly, true);
+  assert.equal(parsed.health.count, 1);
+  assert.deepEqual(parsed.health.collisions, []);
+  assert.ok(!r.body.includes('abcd1234'));
+  assert.ok(!r.body.includes('secret.js'));
+  assert.ok(!r.body.includes('.env'));
 });
 
 test('it only reads, only its own files, only at its own address', async (t) => {

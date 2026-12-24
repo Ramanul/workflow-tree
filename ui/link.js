@@ -7,13 +7,15 @@ window.WTLink = window.wt || (/^http/.test(location.protocol) ? {
   onState(cb) {
     // The key stands after the # of the link. It stays there, so "open in browser" and reload keep working.
     let timer = 0, busy = false;
+    const hasKey = location.hash.length > 1;
     const ask = async () => {
       if (busy) return;
       busy = true; clearTimeout(timer); let next = 1500;
       try {
-        const r = await fetch('state', { cache: 'no-store', headers: { 'X-Key': location.hash.slice(1) }, signal: AbortSignal.timeout(6000) });
+        const headers = hasKey ? { 'X-Key': location.hash.slice(1) } : {};
+        const r = await fetch('state', { cache: 'no-store', headers, signal: AbortSignal.timeout(6000) });
         if (r.status === 404) return; // a plain web page, without the app behind it
-        if (r.status === 403) return cb({ expired: true }); // a link from an earlier start; asking again cannot help
+        if (r.status === 403 && hasKey) return cb({ expired: true }); // a link from an earlier start; asking again cannot help
         if (r.ok) cb(await r.json()); else next = 5000;
       } catch { next = 3000; } finally { busy = false; } // the page shows by itself how old the data is
       timer = setTimeout(ask, document.hidden ? 6000 : next);

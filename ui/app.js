@@ -2,16 +2,60 @@
 // The window: takes one state object (core/state.js) and shows it. It never works anything out about the sessions itself.
 (function () {
   const { T, span, clock, big } = WTText, Themes = window.WTSkins, Art = window.WTArt, Flow = window.WTFlow;
+  const Cost = window.WTCost, History = window.WTHistory, Alerts = window.WTAlerts, Notify = window.WTNotify;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Choices are only a comfort: where the browser refuses to keep them (private window), the app starts with the defaults.
   const store = { get(k) { try { return localStorage.getItem('wt.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('wt.' + k, v); } catch { /* see above */ } } };
-  const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
-  const setHtml = (el, s) => { if (el.__html !== s) { el.__html = s; el.innerHTML = s; } };
+  const setText = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+  const setHtml = (el, s) => { if (el && el.__html !== s) { el.__html = s; el.innerHTML = s; } };
   const LOST_MS = 12000;
+  const BASE_TITLE = 'Workflow Tree';
 
-  let real = null, realAt = 0, demo = null, state = null, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '', expired = false;
+  const DEFAULT_PREFS = {
+    showCost: true, budgetUsd: 0, showHealth: true, sound: false, notify: false,
+    titleBadge: true, keepHistory: true, persistHistory: false, sidebar: false, obs3d: false, pauseOnBlur: false,
+  };
+  function loadPrefs() {
+    try {
+      const saved = JSON.parse(store.get('prefs') || '{}');
+      return Object.assign({}, DEFAULT_PREFS, saved && typeof saved === 'object' ? saved : {});
+    } catch { return Object.assign({}, DEFAULT_PREFS); }
+  }
+  const prefs = loadPrefs();
+  const savePrefs = () => store.set('prefs', JSON.stringify(prefs));
+
+  const ask = new URLSearchParams(location.search);
+  const isObs = location.pathname === '/obs' || ask.get('obs') === '1' || ask.get('mode') === 'obs';
+  const isObsCompact = isObs && (ask.get('compact') === '1' || ask.get('view') === 'compact');
+  if (ask.get('sidebar') === '1' || ask.get('layout') === 'sidebar') prefs.sidebar = true;
+  if (isObs) { prefs.sound = false; document.documentElement.classList.add('is-obs'); document.body.classList.add('is-obs'); if (isObsCompact) document.body.classList.add('is-obs-compact'); }
+  const CHROMA = ['none', 'black', 'green'];
+  let chromaIdx = 0;
+
+  let real = null, realAt = 0, demo = null, state = null, prevState = null, seenAlerts = {}, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '', expired = false, copyNote = '', copyTimer = 0, hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
   const startAt = Date.now();
+  const savedHistory = new Map();
+  if (prefs.persistHistory) {
+    try {
+      const raw = JSON.parse(store.get('history.v1') || '{}');
+      if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw)) if (Array.isArray(v)) savedHistory.set(k, v.slice(-50));
+    } catch { /* ignore */ }
+  }
+  function saveHistorySnapshot(s) {
+    if (!prefs.persistHistory || !s || s.demo || s.readOnly) return;
+    for (const x of s.sessions || []) {
+      if (Array.isArray(x.turns) && x.turns.length) savedHistory.set(x.id, x.turns.slice(-50));
+    }
+    const obj = {};
+    for (const [k, v] of Array.from(savedHistory.entries()).slice(-20)) obj[k] = v;
+    store.set('history.v1', JSON.stringify(obj));
+  }
+  function applyModes() {
+    document.body.classList.toggle('is-sidebar', !isObs && Boolean(prefs.sidebar));
+    document.body.classList.toggle('is-obs-3d', isObs && Boolean(prefs.obs3d));
+    dirty = true;
+  }
 
   // An error must never leave old data on screen looking alive: it is written on the page, with its text.
   function notice() { setText($('note'), crash ? T('crash', { x: crash }) : phoneNote ? T(phoneNote) : plain ? T('theme.fallback') : ''); }
@@ -32,18 +76,32 @@
   }
   const TONE = { working: 'running', waiting: 'waiting', stopped: 'idle', unknown: 'idle' };
 
+  function costText(c) {
+    if (!c || c.level === 'unknown' || c.usd == null) return T('cost.unknown');
+    const v = Cost && Cost.fmtUsd ? Cost.fmtUsd(c.usd) : '$' + c.usd.toFixed(2);
+    if (c.level === 'sure') return v;
+    return T('cost.est', { v });
+  }
   function cardHtml(s, now) {
+    const colliding = prefs.showHealth && state && state.health && Array.isArray(state.health.collisions) && state.health.collisions.some((c) => Array.isArray(c.sessionIds) && c.sessionIds.includes(s.id));
     const meta = [s.project && s.project !== nameOf(s) ? s.project : '', s.helpers ? T('helpers', { n: s.helpers }) : '', s.files ? T('files', { n: s.files }) : '', s.status !== 'working' && s.lastAt ? T('ago', { t: span(now - s.lastAt) }) : ''].filter(Boolean).map(esc);
+    if (prefs.showCost && s.cost && s.cost.usd != null) meta.push('<span class="fc-cost">' + esc(costText(s.cost)) + '</span>');
     if (s.fails) meta.push('<span class="err">' + esc(T('errors', { n: s.fails })) + '</span>');
     const guess = !s.sure && s.status !== 'unknown';
     let html = '<span class="fc-port"></span><div class="fc-head"><span class="fc-title">' + esc(nameOf(s)) + '</span><span class="fc-state-badge"' + (guess ? ' title="' + esc(T('estimate.tip')) + '"' : '') + '>'
       + esc(T('status.' + s.status) + (guess ? ' (' + T('estimate') + ')' : '')) + '</span></div><div class="fc-now">' + esc(sentence(s, now)) + '</div>'
-      + (s.now && s.why === 'long' ? '<div class="fc-long">' + esc(T('why.long')) + '</div>' : '') + (meta.length ? '<div class="fc-meta">' + meta.join(' · ') + '</div>' : '');
+      + (s.now && s.why === 'long' ? '<div class="fc-long">' + esc(T('why.long')) + '</div>' : '')
+      + (prefs.showHealth && s.loop && s.loop.active ? '<div class="fc-loop">' + esc(T('health.loop.card', { n: s.loop.fails })) + '</div>' : '')
+      + (colliding ? '<div class="fc-loop">' + esc(T('health.collision.card')) + '</div>' : '')
+      + (meta.length ? '<div class="fc-meta">' + meta.join(' · ') + '</div>' : '');
     if (focus === s.id) {
       const row = (k, v) => (v ? '<dt>' + esc(T(k)) + '</dt><dd>' + esc(v) + '</dd>' : ''), t = s.turn, least = t && t.partial ? T('st.atleast') + ' ' : '';
+      const turns = prefs.keepHistory ? ((Array.isArray(s.turns) && s.turns.length) ? s.turns : (prefs.persistHistory && savedHistory.get(s.id)) || []) : [];
       html += '<dl>' + row('d.folder', s.project) + row('d.branch', s.branch) + row('d.model', s.model) + (t && !t.partial ? row('d.start', clock(t.at, true)) + row('d.length', span((t.endAt || now) - t.at)) : '')
+        + (prefs.showCost && s.cost ? row('d.cost', costText(s.cost)) : '')
         + row('d.written', s.tokens.written && least + big(s.tokens.written)) + row('d.read', s.tokens.read && least + big(s.tokens.read)) + row('d.cached', s.tokens.cached && least + big(s.tokens.cached)) + '</dl>'
-        + (s.tokens.written ? '<p class="fc-tip">' + esc(T('d.tokens.tip')) + '</p>' : '');
+        + (s.tokens.written ? '<p class="fc-tip">' + esc(T('d.tokens.tip')) + '</p>' : '')
+        + (turns.length ? '<ul class="fc-turns">' + turns.slice(-5).reverse().map((tr) => '<li><span>' + esc(clock(tr.at, true)) + ' · ' + esc(T('st.count', { n: tr.calls })) + (tr.fails ? ' · ' + esc(T('errors', { n: tr.fails })) : '') + '</span><span>' + esc(tr.cost && tr.cost.usd != null ? costText(tr.cost) : '') + '</span></li>').join('') + '</ul>' : '');
     }
     return html;
   }
@@ -161,6 +219,45 @@
     for (const s of ['none', 'running', 'ok', 'fail', 'warn']) el.classList.toggle('s-' + s, q.state === s);
   }
 
+  function pushToast(text, severity) {
+    const box = $('toasts'); if (!box || isObs) return;
+    const el = document.createElement('div');
+    el.className = 'toast sev-' + (severity || 'info');
+    setText(el, text);
+    box.append(el);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { el.remove(); }, 6000);
+  }
+  function processAlerts(next, now) {
+    if (!Alerts || !next) return;
+    const res = Alerts.deriveAlerts(prevState, next, seenAlerts, now, { budgetUsd: prefs.budgetUsd });
+    seenAlerts = res.seen;
+    for (const a of res.alerts) {
+      if ((a.kind === 'collision' || a.kind === 'loop') && !prefs.showHealth) continue;
+      if ((a.kind === 'budget_warn' || a.kind === 'budget_over') && !prefs.showCost) continue;
+      const msg = T('alert.' + a.kind, { x: a.target || '' });
+      pushToast(msg, a.severity);
+      if (Notify && prefs.sound && !isObs) Notify.playChime(a.kind);
+      if (Notify && prefs.notify && !isObs && (!hasFocus || document.hidden)) Notify.sendWebNotification(BASE_TITLE, msg);
+    }
+    if (Notify) Notify.updateTitleBadge(prefs.titleBadge && next.totals ? next.totals.waiting : 0, BASE_TITLE);
+    prevState = next;
+  }
+  function renderObsHud(tot) {
+    const el = $('obs-hud');
+    if (!el) return;
+    el.classList.toggle('hidden', !isObs);
+    if (!isObs || !state) return;
+    const h = state.health || { collisions: [], loopCount: 0, count: 0 };
+    const colN = Array.isArray(h.collisions) ? h.collisions.length : Number(h.count || 0);
+    const tone = colN > 0 ? 'alert' : tot.working ? 'running' : tot.waiting ? 'warn' : 'idle';
+    el.className = 'obs-hud tone-' + tone;
+    const parts = ['<i class="obs-dot"></i>'];
+    parts.push('<b>' + esc(tot.working ? T('now.some', { n: tot.working }) : tot.waiting ? T('turn.some', { n: tot.waiting }) : T('now.none')) + '</b>');
+    if (prefs.showCost && state.cost && state.cost.usd != null) parts.push('<span>' + esc(costText(state.cost)) + '</span>');
+    if (prefs.showHealth && (colN || h.loopCount)) parts.push('<span class="obs-err">' + esc(T('health.badge', { c: colN, l: h.loopCount || 0 })) + '</span>');
+    setHtml(el, parts.join(''));
+  }
   // ---------- everything in words ----------
   function render() {
     const now = Date.now(), lost = !demo && (expired || now - (realAt || startAt) > LOST_MS);
@@ -170,7 +267,7 @@
     badge.classList.toggle('hidden', Boolean(state && !state.source.found));
     setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - (realAt || startAt)) });
     $('demo').classList.toggle('hidden', Boolean(demo && WTLink.kind === 'none')); setText($('demo'), T(demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo));
-    if (!state) { empty(expired ? 'expired' : !lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); return; }
+    if (!state) { empty(expired ? 'expired' : !lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); $('cost-pill').classList.add('hidden'); $('health-pill').classList.add('hidden'); $('panel-actions').classList.add('hidden'); renderObsHud({ working: 0, waiting: 0 }); return; }
     const tot = state.totals, at = lost ? realAt : now; // without new data the durations stop too
     if (focus && !state.sessions.some((s) => s.id === focus)) focus = '';
     const one = state.sessions.find((s) => s.id === focus), by = (k) => state.sessions.filter((s) => s.status === k);
@@ -184,9 +281,24 @@
     setText($('now-text'), tot.working ? T('now.some', { n: tot.working }) : T('now.none'));
     $('turn').classList.remove('hidden'); $('turn').classList.toggle('pill-warn', tot.waiting > 0); $('turn').disabled = !tot.waiting;
     setText($('turn-text'), tot.waiting ? T('turn.some', { n: tot.waiting }) : T('turn.none'));
+    const costEl = $('cost-pill');
+    const b = Cost && Cost.checkBudget ? Cost.checkBudget(state.cost, prefs.budgetUsd) : { level: 'off' };
+    const showCostPill = prefs.showCost && state.cost && (state.cost.usd != null || state.sessions.length);
+    costEl.classList.toggle('hidden', !showCostPill);
+    costEl.className = 'sb-pill' + (showCostPill ? '' : ' hidden') + (b.level === 'over' ? ' pill-alert' : b.level === 'warn' ? ' pill-warn' : '');
+    if (showCostPill) setText(costEl, T('cost.label', { v: costText(state.cost) }) + (b.level === 'over' ? ' · ' + T('budget.over') : b.level === 'warn' ? ' · ' + T('budget.warn') : b.level === 'unknown' ? ' · ' + T('cost.unknown') : ''));
+    const healthEl = $('health-pill'), h = state.health || { collisions: [], loopCount: 0, count: 0 };
+    const colN = Array.isArray(h.collisions) ? h.collisions.length : Number(h.count || 0);
+    const hasHealthIssue = prefs.showHealth && (colN > 0 || (h.loopCount || 0) > 0);
+    healthEl.classList.toggle('hidden', !hasHealthIssue);
+    healthEl.className = 'sb-pill' + (hasHealthIssue ? (colN > 0 ? ' pill-alert' : ' pill-warn') : ' hidden');
+    if (hasHealthIssue) setText(healthEl, T('health.badge', { c: colN, l: h.loopCount || 0 }));
+    $('panel-actions').classList.toggle('hidden', Boolean(state.readOnly || !state.sessions.length || !History));
+    setText($('copy-md'), copyNote ? T(copyNote) : T('btn.copy.md'));
     setText($('scope'), one ? T('tree.one', { name: nameOf(one) }) : tot.working ? T('tree.working', { n: tot.working }) : tot.waiting ? T('tree.waiting') : T('tree.none'));
     $('all').classList.toggle('hidden', !one);
-    drawCards(at); drawJournal();
+    drawCards(at); drawJournal(); renderObsHud(tot);
+    if (!lost) { processAlerts(state, now); saveHistorySnapshot(state); }
     const src = state.source;
     empty(!demo && expired ? 'expired' : !src.found ? 'missing' : src.error ? 'denied' : state.sessions.length ? '' : src.unreadable ? 'format' : 'none');
     dirty = true;
@@ -222,7 +334,13 @@
       for (let i = 1; i <= 8; i++) { const n = flows.filter((f) => f.step >= i - 1).length; bundle[i] = bundle[i] == null || calm.matches ? n : bundle[i] + (n - bundle[i]) * 0.1; Art.stem({ lobes: bundle[i], lanes: flows.length, pts: stem[i].way, w0: wide(i - 1), w1: wide(i), rgb: i - 1 <= far ? [104, 124, 160] : ANCHOR.none, energy: i - 1 <= far ? 0.14 : 0.3, flow: false, dash: false, seed: i * 0.13 }); }
       twigs.forEach((b, i) => { const s = leaves[i].state, on = s === 'running'; Art.link({ pts: b.way, wave: 5, w0: 8.5, w1: 4.5, rgb: ANCHOR[s], energy: s === 'fail' ? 0.8 : on ? 1 : s === 'ok' ? 0.45 : 0.16, flow: on, dash: s === 'fail', seed: b.seed }); });
       flows.forEach((f, n) => { const to = n - (flows.length - 1) / 2; f.lane = f.lane == null || calm.matches ? to : f.lane + (to - f.lane) * 0.1; Art.flow({ pts: wayTo(f.step), flows: [f.end || f.color], look: Flow.lookOf(f), at: f.lane, lane: flows.length > 4 ? 3.4 : 5, thin: 1 }); });
-      const node = (id, step, p, s, kind, name) => { const here = s === 'running' ? flows.filter((f) => !f.endAt && f.step === step) : [], own = here[0]; Art.node({ id: 'n' + id, name, flows: here.map((f) => f.color), x: p.x, y: p.y, r: p.r * 1.55, rgb: own ? own.color : ANCHOR[s], flow: own ? own.color : undefined, state: s === 'none' ? 'idle' : s, archived: false, dt, seed: (p.y * 0.017) % 1, kind }); };
+      const node = (id, step, p, s, kind, name) => {
+        const here = s === 'running' ? flows.filter((f) => !f.endAt && f.step === step) : [], own = here[0];
+        const health = prefs.showHealth && state && state.health;
+        const stressed = Boolean(health && ((step === 5 && Array.isArray(health.collisions) && health.collisions.length > 0) || (step === 7 && health.loopCount > 0)));
+        const pulseRgb = stressed ? (step === 5 ? ANCHOR.fail : ANCHOR.warn) : (own ? own.color : ANCHOR[s]);
+        Art.node({ id: 'n' + id, name, flows: here.map((f) => f.color), x: p.x, y: p.y, r: p.r * (stressed ? 1.8 : 1.55), rgb: pulseRgb, flow: own ? own.color : undefined, state: stressed ? 'fail' : (s === 'none' ? 'idle' : s), archived: false, dt, seed: (p.y * 0.017) % 1, kind });
+      };
       node('root', -1, stem[0], 'ok', 3);
       knots.forEach((k) => node(k.id, k.id, stem[k.id + 1], k.state, 0, 's' + k.id)); twigs.forEach((b, i) => node(leaves[i].id, leaves[i].step, b, leaves[i].state, 2, leaves[i].id));
     }
@@ -255,8 +373,12 @@
   let drawn = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (document.hidden) return;
+    if (isObs && !prefs.obs3d) return;
+    if (!hasFocus && !isObs && prefs.pauseOnBlur && !dirty) return;
     const art = Art.on(), busy = Boolean(state && (state.totals.working || Flow.all().length));
-    if (!dirty && t - drawn < (busy ? 31 : art ? 78 : 500)) return;
+    const minGap = !hasFocus && !isObs ? 140 : busy ? 31 : art ? 78 : 500;
+    if (!dirty && t - drawn < minGap) return;
     const dt = Math.min(120, t - drawn); drawn = t; dirty = false;
     draw(t, dt, art);
     const bad = Boolean(Themes.current.art && Art.info().failed); // the plain drawing is already on screen; say why
@@ -326,12 +448,67 @@
   addEventListener('resize', place);
   new ResizeObserver(place).observe($('tree'));
 
+  function settingsBox() {
+    const check = (key) => '<div class="set-row"><label for="set-' + key + '"><b>' + esc(T('set.' + key)) + '</b><small>' + esc(T('set.' + key + '.p')) + '</small></label><input id="set-' + key + '" type="checkbox" data-pref="' + key + '"' + (prefs[key] ? ' checked' : '') + '></div>';
+    const budget = '<div class="set-row"><label for="set-budgetUsd"><b>' + esc(T('set.budgetUsd')) + '</b><small>' + esc(T('set.budgetUsd.p')) + '</small></label><input id="set-budgetUsd" type="number" min="0" step="0.5" data-pref-num="budgetUsd" value="' + esc(prefs.budgetUsd || 0) + '"></div>';
+    const perm = Notify && prefs.notify && Notify.notifPermission() === 'denied' ? '<p class="err">' + esc(T('notify.denied')) + '</p>' : '';
+    $('settings').innerHTML = '<h2>' + esc(T('set.title')) + '</h2><p>' + esc(T('set.intro')) + '</p><div class="settings-list">'
+      + check('showCost') + budget + check('showHealth') + check('sound') + check('notify') + perm
+      + check('titleBadge') + check('keepHistory') + check('persistHistory') + check('sidebar') + check('obs3d') + check('pauseOnBlur')
+      + '</div><form method="dialog"><button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
+  }
+  $('settings-btn').onclick = () => { settingsBox(); $('settings').showModal(); };
+  $('settings').onchange = async (e) => {
+    const el = e.target;
+    if (el.dataset.pref) {
+      const k = el.dataset.pref;
+      prefs[k] = Boolean(el.checked);
+      if (k === 'notify' && prefs.notify && Notify) {
+        const p = await Notify.requestPermission();
+        if (p !== 'granted') { prefs.notify = false; el.checked = false; }
+      }
+      if (k === 'sound' && prefs.sound && Notify && !isObs) Notify.playChime('turn');
+      if (k === 'persistHistory' && !prefs.persistHistory) store.set('history.v1', '');
+      savePrefs(); applyModes(); settingsBox(); render(); place();
+    } else if (el.dataset.prefNum) {
+      const n = Number(el.value);
+      prefs[el.dataset.prefNum] = Number.isFinite(n) && n > 0 ? n : 0;
+      savePrefs(); render();
+    }
+  };
+  $('copy-md').onclick = async () => {
+    if (!History || !state) return;
+    const md = History.toMarkdown(state, { lang: WTText.lang, sessionId: focus });
+    try { await navigator.clipboard.writeText(md); copyNote = 'btn.copied'; } catch { copyNote = 'btn.copy.fail'; }
+    clearTimeout(copyTimer); copyTimer = setTimeout(() => { copyNote = ''; render(); }, 2500);
+    render();
+  };
+  $('save-md').onclick = () => {
+    if (!History || !state) return;
+    const md = History.toMarkdown(state, { lang: WTText.lang, sessionId: focus });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+    a.download = 'workflow-tree-summary.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  addEventListener('focus', () => { hasFocus = true; dirty = true; });
+  addEventListener('blur', () => { hasFocus = false; });
+  addEventListener('visibilitychange', () => { if (!document.hidden) { dirty = true; } });
+  addEventListener('keydown', (e) => {
+    if (isObs && (e.key === 'k' || e.key === 'K')) {
+      chromaIdx = (chromaIdx + 1) % CHROMA.length;
+      const mode = CHROMA[chromaIdx];
+      document.documentElement.dataset.chroma = mode;
+      document.body.dataset.chroma = mode;
+    }
+  });
+
   // ---------- start ----------
-  const ask = new URLSearchParams(location.search);
   WTText.set(ask.get('lang') || store.get('lang') || WTText.pick(navigator.language));
   Themes.use(ask.get('theme') || store.get('theme') || 'adanc');
   if (ask.has('demo') || WTLink.kind === 'none') demo = WTDemo.create(Date.now());
-  tab('sessions'); words();
+  applyModes(); tab('sessions'); words();
   WTLink.onState((s) => { if (s.expired) { expired = true; render(); return; } if (!s.same) real = s; realAt = Date.now(); if (!demo) render(); });
   setInterval(() => { if (!document.hidden) render(); }, 1000);
   requestAnimationFrame(frame);

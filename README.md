@@ -30,7 +30,26 @@ npm install
 npm start
 ```
 
+**Fast browser CLI (zero Electron, starts on `127.0.0.1`):**
+
+```
+node bin/workflow-tree.js
+node bin/workflow-tree.js --demo --no-open   # live terminal ticker
+```
+
+For OBS Studio Browser Source, open `/obs` (or `/obs?compact=1` for a small floating capsule) and press `K` to cycle background chroma (`transparent` / `#000000` / `#00ff00`).
+
 No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
+
+## Settings & v1.1 features
+
+Press **Settings** in the top bar to toggle each feature locally:
+
+- **Estimated cost (API equivalent)** & optional **budget threshold** (offline price table; unknown models stay marked *cost unknown*, local models show `$0.00`).
+- **Multi-agent health alerts** for file collisions (hashed locally without exposing full paths) and repeated Edit -> Test failure loops.
+- **Subtle sound**, **screen notifications** (opt-in) and **title bar count** when a session waits for you.
+- **Turn history (last 50 turns)** with optional persistence after closing (off by default) and **Copy / Save `.md` summary** (metadata only, sensitive file names redacted).
+- **Narrow sidebar mode**, **Light theme**, **3D effects in OBS** and **pause animation on blur** (by default drops to 0 FPS only when hidden so dual-monitor setups stay alive).
 
 | System | State |
 | --- | --- |
@@ -60,7 +79,7 @@ is updated; the app then says how many it could not read. Built and checked with
 
 ## Themes
 
-Deep sea, Light of Ra, Alien mind, Hologram, Beyond, Plain and High contrast. The first five are drawn live by the
+Deep sea, Light of Ra, Alien mind, Hologram, Beyond, Plain, High contrast and Light. The first five are drawn live by the
 graphics card. Colours keep their meaning in all of them: blue works, green worked, yellow waits, red is an error.
 
 | | |

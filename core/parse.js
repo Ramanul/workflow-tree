@@ -59,30 +59,111 @@
     return m ? m[1].replace(/^www\./, '').slice(0, 40) : '';
   }
 
-  // -> {kind, step, target}
-  function describeCall(name, input) {
+  // Deterministic 32-bit FNV-1a hash (8 lowercase hex chars) for collision keys without leaking full paths.
+  function fnv1a(str) {
+    const s = String(str || '');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  const SENSITIVE_RES = [
+    /^\.env(?:\.|$)/i,
+    /^id_(?:rsa|ed25519|ecdsa|dsa)(?:\.|$)/i,
+    /\.(?:pem|key|p12|pfx|kdbx|jks|keystore)$/i,
+    /(?:^|[_.-])(?:secret|secrets|credentials|apikey|api[_-]?key|token)(?:[_.-]|$)/i,
+    /^(?:oauth_creds|auth|netrc|\.netrc|\.npmrc|\.pypirc)(?:\.json)?$/i,
+  ];
+  function isSensitiveName(name) {
+    const base = baseName(name);
+    if (!base) return false;
+    return SENSITIVE_RES.some((re) => re.test(base));
+  }
+
+  function normFileKey(rawPath, cwd) {
+    const p = String(rawPath || '').trim();
+    if (!p) return '';
+    const isAbs = /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('/') || p.startsWith('\\\\');
+    const c = String(cwd || '').trim().replace(/\\/g, '/').replace(/\/+$/, '');
+    const joined = isAbs || !c ? p.replace(/\\/g, '/') : c + '/' + p.replace(/\\/g, '/').replace(/^\.\//, '');
+    const parts = [];
+    for (const seg of joined.split('/')) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') { if (parts.length) parts.pop(); continue; }
+      parts.push(seg);
+    }
+    return fnv1a(parts.join('/').toLowerCase());
+  }
+
+  const MAX_HISTORY = 50;
+
+  // -> {kind, step, target, fileKey, sensitive}
+  function describeCall(name, input, cwd) {
     const n = String(name || ''), i = input && typeof input === 'object' ? input : {};
-    if (n.startsWith('mcp__')) return { kind: 'connector', step: STEP_OF.connector, target: (n.split('__')[1] || '').replace(/^plugin_/, '').replace(/_/g, ' ').slice(0, 32) };
-    let kind = TOOLS[n] || 'other', target = '';
+    if (n.startsWith('mcp__')) return { kind: 'connector', step: STEP_OF.connector, target: (n.split('__')[1] || '').replace(/^plugin_/, '').replace(/_/g, ' ').slice(0, 32), fileKey: '', sensitive: false };
+    let kind = TOOLS[n] || 'other', target = '', fileKey = '';
     if (kind === 'shell') {
       const parts = commandParts(i.command), test = testPart(parts);
       if (test) kind = 'test';
       target = programName(test || parts[0]);
-    } else if (kind === 'edit' || n === 'Read' || n === 'NotebookRead') target = baseName(i.file_path || i.notebook_path).slice(0, 48);
-    else if (n === 'WebFetch') target = hostName(i.url);
+    } else if (kind === 'edit' || n === 'Read' || n === 'NotebookRead') {
+      const fp = i.file_path || i.notebook_path || '';
+      target = baseName(fp).slice(0, 48);
+      fileKey = normFileKey(fp, cwd);
+    } else if (n === 'WebFetch') target = hostName(i.url);
     else if (kind === 'other') target = n.replace(/[^\w-]/g, '').slice(0, 24);
-    return { kind, step: STEP_OF[kind], target };
+    return { kind, step: STEP_OF[kind], target, fileKey, sensitive: (kind === 'edit' || n === 'Read' || n === 'NotebookRead') ? isSensitiveName(target) : false };
   }
 
   const timeOf = (rec) => { const t = Date.parse(rec && rec.timestamp); return Number.isFinite(t) ? t : 0; };
 
-  // Keeps only the current turn. `partial` = its beginning was not read, so counts are "at least".
+  function usageTokens(usageMap) {
+    const t = { read: 0, written: 0, cached: 0 };
+    if (usageMap) for (const u of usageMap.values()) {
+      t.read += (Number(u.input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0);
+      t.cached += Number(u.cache_read_input_tokens) || 0;
+      t.written += Number(u.output_tokens) || 0;
+    }
+    return t;
+  }
+
+  // Keeps the current turn and a bounded metadata-only history ring of finished turns (no prompts, code or full paths).
   class Turns {
     constructor() {
-      Object.assign(this, { sessionId: '', cwd: '', branch: '', title: '', model: '', lastAt: 0, turn: null, records: 0, known: 0 });
+      Object.assign(this, { sessionId: '', cwd: '', branch: '', title: '', model: '', lastAt: 0, turn: null, history: [], records: 0, known: 0 });
+    }
+
+    archive(prev, nextAt) {
+      if (!prev || (!prev.calls.size && !prev.thought)) return;
+      const calls = Array.from(prev.calls.values());
+      const files = [];
+      for (const c of calls) {
+        if (c.kind === 'edit' && c.ok === true && c.target) {
+          const safe = c.sensitive ? '[redacted]' : c.target;
+          if (!files.includes(safe) && files.length < 12) files.push(safe);
+        }
+      }
+      this.history.push({
+        at: prev.at,
+        endAt: prev.stopAt || this.lastAt || nextAt || prev.at,
+        by: prev.by,
+        partial: Boolean(prev.partial),
+        model: this.model || '',
+        calls: calls.length,
+        fails: calls.filter((c) => c.ok === false).length,
+        edits: files.length,
+        files,
+        tokens: usageTokens(prev.usage),
+        interrupted: Boolean(prev.interrupted),
+      });
+      if (this.history.length > MAX_HISTORY) this.history.splice(0, this.history.length - MAX_HISTORY);
     }
 
     begin(id, at, by, partial) {
+      if (this.turn) this.archive(this.turn, at);
       this.turn = { id: id || '', at, by, partial: Boolean(partial), calls: new Map(), usage: new Map(), stop: '', stopAt: 0, thought: false, interrupted: false };
     }
 
@@ -142,19 +223,13 @@
       if (!this.turn) this.begin('', at, 'unknown', true);
       const old = this.turn.calls.get(id);
       if (old) { if (batch) old.batch = batch; return; }
-      this.turn.calls.set(id, Object.assign({ id, at, end: 0, ok: null, batch: batch || id }, describeCall(name, input)));
+      this.turn.calls.set(id, Object.assign({ id, at, end: 0, ok: null, batch: batch || id }, describeCall(name, input, this.cwd)));
     }
 
     tokens() {
-      const t = { read: 0, written: 0, cached: 0 };
-      if (this.turn) for (const u of this.turn.usage.values()) {
-        t.read += (Number(u.input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0);
-        t.cached += Number(u.cache_read_input_tokens) || 0;
-        t.written += Number(u.output_tokens) || 0;
-      }
-      return t;
+      return usageTokens(this.turn && this.turn.usage);
     }
   }
 
-  return { STEP, STEP_OF, Turns, describeCall, commandParts, testPart, programName, hostName };
+  return { STEP, STEP_OF, Turns, describeCall, commandParts, testPart, programName, hostName, fnv1a, isSensitiveName, normFileKey, MAX_HISTORY };
 }));

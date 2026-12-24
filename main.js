@@ -53,7 +53,7 @@ ipcMain.handle('share', async (e, on) => {
 const FILE = path.join(__dirname, 'ui', 'index.html');
 function open() {
   win = new BrowserWindow({
-    width: 1320, height: 860, minWidth: 360, minHeight: 480, show: false, backgroundColor: '#0b0d12', title: 'Workflow Tree', icon: path.join(__dirname, 'ui', 'icon.ico'),
+    width: 1320, height: 860, minWidth: 320, minHeight: 480, show: false, backgroundColor: '#0b0d12', title: 'Workflow Tree', icon: path.join(__dirname, 'ui', 'icon.ico'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());

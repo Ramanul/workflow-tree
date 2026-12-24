@@ -1,14 +1,18 @@
 {
   "name": "workflow-tree",
   "productName": "Workflow Tree",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See what your AI coding sessions are doing now. Reads local Claude Code session files, read-only.",
   "main": "main.js",
+  "bin": {
+    "workflow-tree": "./bin/workflow-tree.js"
+  },
   "author": "Ramanul",
   "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",
+    "start:cli": "node bin/workflow-tree.js",
     "demo": "electron . --demo",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack.mjs"
