@@ -3,19 +3,24 @@
 // Local CLI launcher for Workflow Tree without Electron.
 // Starts a loopback-only HTTP server on 127.0.0.1 and reads local session files read-only.
 const { spawn } = require('child_process');
-const { ClaudeSource } = require('../core/claude');
+const { MultiSource } = require('../core/sources');
+const { DEFAULT_OTLP_PORT } = require('../core/otlp');
 const { LocalServer, DEFAULT_PORT } = require('../core/local-server');
 const { fmtUsd } = require('../core/cost');
 const demoMod = require('../ui/demo');
 
 function parseArgs(argv) {
-  const out = { port: DEFAULT_PORT, open: true, demo: false, obs: false, budget: 0, help: false };
+  const out = { port: DEFAULT_PORT, open: true, demo: false, obs: false, budget: 0, otlp: false, otlpPort: DEFAULT_OTLP_PORT, help: false };
   for (const a of argv) {
     if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--no-open') out.open = false;
     else if (a === '--demo') out.demo = true;
     else if (a === '--obs') out.obs = true;
-    else if (a.startsWith('--port=')) {
+    else if (a === '--otlp') out.otlp = true;
+    else if (a.startsWith('--otlp=')) {
+      const n = Number(a.slice(7));
+      if (Number.isInteger(n) && n >= 0 && n <= 65535) { out.otlp = true; out.otlpPort = n; }
+    } else if (a.startsWith('--port=')) {
       const n = Number(a.slice(7));
       if (Number.isInteger(n) && n >= 0 && n <= 65535) out.port = n;
     } else if (a.startsWith('--budget=')) {
@@ -50,7 +55,7 @@ async function main() {
   if (opts.help) {
     process.stdout.write([
       'Workflow Tree CLI (local, read-only, zero Electron)',
-      'Usage: workflow-tree [--port=<n>] [--no-open] [--demo] [--obs] [--budget=<usd>]',
+      'Usage: workflow-tree [--port=<n>] [--no-open] [--demo] [--obs] [--budget=<usd>] [--otlp[=<port>]]',
       '',
     ].join('\n'));
     return;
@@ -59,7 +64,11 @@ async function main() {
   let latest = null;
   let reading = false;
   const demo = opts.demo ? demoMod.create(Date.now()) : null;
-  const source = demo ? null : new ClaudeSource();
+  const source = demo ? null : new MultiSource();
+  let otlpInfo = null;
+  if (source && opts.otlp) {
+    otlpInfo = await source.otlp.start(opts.otlpPort);
+  }
 
   async function refresh() {
     if (reading) return;
@@ -81,6 +90,7 @@ async function main() {
 
   process.stdout.write('Workflow Tree listening on ' + info.address + (opts.obs ? '/obs' : '/') + '\n');
   process.stdout.write('OBS overlay: ' + info.address + '/obs  |  Compact: ' + info.address + '/obs?compact=1\n');
+  if (otlpInfo && otlpInfo.on) process.stdout.write('OTLP receiver: ' + otlpInfo.address + '\n');
   if (opts.demo) process.stdout.write('Mode: EXAMPLE (made-up data)\n');
   if (!opts.open && latest) process.stdout.write(tickerLine(latest, opts.budget) + '\n');
   if (opts.open) openBrowser(openUrl);
@@ -89,6 +99,7 @@ async function main() {
   const shutdown = () => {
     clearInterval(timer);
     server.stop();
+    if (source) source.stopOtlp();
     if (!opts.open && process.stdout.isTTY) process.stdout.write('\n');
     process.exit(0);
   };

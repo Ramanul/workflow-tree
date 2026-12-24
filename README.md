@@ -39,6 +39,11 @@ node bin/workflow-tree.js --demo --no-open   # live terminal ticker
 
 For OBS Studio Browser Source, open `/obs` (or `/obs?compact=1` for a small floating capsule) and press `K` to cycle background chroma (`transparent` / `#000000` / `#00ff00`).
 
+- **Multi-agent OTLP receiver (opt-in, off by default)** on `127.0.0.1:4318` (`/v1/traces` and `/v1/logs`). Enable in **Settings** (desktop) or pass `--otlp` / `--otlp=<port>` to the CLI to watch Codex, Cursor, OpenCode or any OpenTelemetry agent alongside Claude Code. Strict attribute allowlist: prompts, completions and exception text are dropped on arrival.
+- **Read-only Git diff summary** & **Open folder** button inside the selected session card (desktop only; hidden on phone/LAN; sensitive file names redacted).
+- **Drag-and-drop local `.jsonl`** — drop any session file onto the window or the static web demo (`npm run build:web` builds `docs/demo/` for GitHub Pages) to inspect it locally with zero upload.
+- **Custom themes:** see [THEMES.md](THEMES.md).
+
 No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
 
 ## Settings & v1.1 features
@@ -81,6 +86,10 @@ is updated; the app then says how many it could not read. Built and checked with
 
 Deep sea, Light of Ra, Alien mind, Hologram, Beyond, Plain, High contrast and Light. The first five are drawn live by the
 graphics card. Colours keep their meaning in all of them: blue works, green worked, yellow waits, red is an error.
+
+| | |
+| --- | --- |
+| ![Light](docs/lumina.png) | ![Settings](docs/settings.png) |
 
 | | |
 | --- | --- |

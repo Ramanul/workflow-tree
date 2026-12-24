@@ -15,6 +15,7 @@
   const DEFAULT_PREFS = {
     showCost: true, budgetUsd: 0, showHealth: true, sound: false, notify: false,
     titleBadge: true, keepHistory: true, persistHistory: false, sidebar: false, obs3d: false, pauseOnBlur: false,
+    showGitDiff: true, otlp: false,
   };
   function loadPrefs() {
     try {
@@ -33,7 +34,7 @@
   const CHROMA = ['none', 'black', 'green'];
   let chromaIdx = 0;
 
-  let real = null, realAt = 0, demo = null, state = null, prevState = null, seenAlerts = {}, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '', expired = false, copyNote = '', copyTimer = 0, hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+  let real = null, realAt = 0, demo = null, localFileState = null, otlpAddr = '', state = null, prevState = null, seenAlerts = {}, scope = [], tree = null, focus = '', showClosed = false, dirty = true, crash = '', plain = false, phone = null, phoneNote = '', expired = false, copyNote = '', copyTimer = 0, hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
   const startAt = Date.now();
   const savedHistory = new Map();
   if (prefs.persistHistory) {
@@ -84,7 +85,7 @@
   }
   function cardHtml(s, now) {
     const colliding = prefs.showHealth && state && state.health && Array.isArray(state.health.collisions) && state.health.collisions.some((c) => Array.isArray(c.sessionIds) && c.sessionIds.includes(s.id));
-    const meta = [s.project && s.project !== nameOf(s) ? s.project : '', s.helpers ? T('helpers', { n: s.helpers }) : '', s.files ? T('files', { n: s.files }) : '', s.status !== 'working' && s.lastAt ? T('ago', { t: span(now - s.lastAt) }) : ''].filter(Boolean).map(esc);
+    const meta = [s.agent && s.agent !== 'claude-code' ? s.agent : '', s.project && s.project !== nameOf(s) ? s.project : '', s.helpers ? T('helpers', { n: s.helpers }) : '', s.files ? T('files', { n: s.files }) : '', s.status !== 'working' && s.lastAt ? T('ago', { t: span(now - s.lastAt) }) : ''].filter(Boolean).map(esc);
     if (prefs.showCost && s.cost && s.cost.usd != null) meta.push('<span class="fc-cost">' + esc(costText(s.cost)) + '</span>');
     if (s.fails) meta.push('<span class="err">' + esc(T('errors', { n: s.fails })) + '</span>');
     const guess = !s.sure && s.status !== 'unknown';
@@ -97,10 +98,14 @@
     if (focus === s.id) {
       const row = (k, v) => (v ? '<dt>' + esc(T(k)) + '</dt><dd>' + esc(v) + '</dd>' : ''), t = s.turn, least = t && t.partial ? T('st.atleast') + ' ' : '';
       const turns = prefs.keepHistory ? ((Array.isArray(s.turns) && s.turns.length) ? s.turns : (prefs.persistHistory && savedHistory.get(s.id)) || []) : [];
+      const gitFiles = prefs.showGitDiff && !state.readOnly && s.gitStat && Array.isArray(s.gitStat.files) ? s.gitStat.files : [];
+      const openBtn = WTLink.openFolder && !state.readOnly && !state.demo && (!s.agent || s.agent === 'claude-code') ? '<button class="link fc-open" type="button" data-open-sid="' + esc(s.id) + '">' + esc(T('btn.open.folder')) + '</button>' : '';
       html += '<dl>' + row('d.folder', s.project) + row('d.branch', s.branch) + row('d.model', s.model) + (t && !t.partial ? row('d.start', clock(t.at, true)) + row('d.length', span((t.endAt || now) - t.at)) : '')
         + (prefs.showCost && s.cost ? row('d.cost', costText(s.cost)) : '')
         + row('d.written', s.tokens.written && least + big(s.tokens.written)) + row('d.read', s.tokens.read && least + big(s.tokens.read)) + row('d.cached', s.tokens.cached && least + big(s.tokens.cached)) + '</dl>'
         + (s.tokens.written ? '<p class="fc-tip">' + esc(T('d.tokens.tip')) + '</p>' : '')
+        + (gitFiles.length ? '<div class="fc-git"><b>' + esc(T('git.title')) + '</b><ul>' + gitFiles.slice(0, 6).map((f) => '<li><span>' + esc(f.file) + '</span><span>' + esc(String(f.changes)) + '</span></li>').join('') + '</ul></div>' : '')
+        + (openBtn ? '<div class="fc-actions">' + openBtn + '</div>' : '')
         + (turns.length ? '<ul class="fc-turns">' + turns.slice(-5).reverse().map((tr) => '<li><span>' + esc(clock(tr.at, true)) + ' · ' + esc(T('st.count', { n: tr.calls })) + (tr.fails ? ' · ' + esc(T('errors', { n: tr.fails })) : '') + '</span><span>' + esc(tr.cost && tr.cost.usd != null ? costText(tr.cost) : '') + '</span></li>').join('') + '</ul>' : '');
     }
     return html;
@@ -260,13 +265,13 @@
   }
   // ---------- everything in words ----------
   function render() {
-    const now = Date.now(), lost = !demo && (expired || now - (realAt || startAt) > LOST_MS);
-    state = demo ? demo.read(now, WTText.lang) : real;
-    const badge = $('badge'), say = demo ? 'badge.demo' : lost ? 'badge.lost' : state ? 'badge.live' : 'badge.reading';
-    badge.className = 'topo-pill' + (demo ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
+    const now = Date.now(), lost = !demo && !localFileState && (expired || now - (realAt || startAt) > LOST_MS);
+    state = localFileState ? localFileState : demo ? demo.read(now, WTText.lang) : real;
+    const badge = $('badge'), say = localFileState ? 'badge.file' : demo ? 'badge.demo' : lost ? 'badge.lost' : state ? 'badge.live' : 'badge.reading';
+    badge.className = 'topo-pill' + (demo || localFileState ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
     badge.classList.toggle('hidden', Boolean(state && !state.source.found));
     setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - (realAt || startAt)) });
-    $('demo').classList.toggle('hidden', Boolean(demo && WTLink.kind === 'none')); setText($('demo'), T(demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo));
+    $('demo').classList.toggle('hidden', Boolean((demo && !localFileState) && WTLink.kind === 'none')); setText($('demo'), T(localFileState ? 'btn.file.off' : demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo || localFileState));
     if (!state) { empty(expired ? 'expired' : !lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); $('cost-pill').classList.add('hidden'); $('health-pill').classList.add('hidden'); $('panel-actions').classList.add('hidden'); renderObsHud({ working: 0, waiting: 0 }); return; }
     const tot = state.totals, at = lost ? realAt : now; // without new data the durations stop too
     if (focus && !state.sessions.some((s) => s.id === focus)) focus = '';
@@ -427,7 +432,7 @@
   $('theme').onchange = (e) => { Themes.use(e.target.value); store.set('theme', Themes.current.id); place(); };
   $('langs').onclick = (e) => { const l = e.target.dataset.lang; if (l) { WTText.set(l); store.set('lang', l); words(); } };
   $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
-  $('demo').onclick = () => example(!demo);
+  $('demo').onclick = () => { if (localFileState) { localFileState = null; render(); place(); } else example(!demo); };
   $('empty').onclick = (e) => { if (e.target.closest('[data-demo]')) example(true); };
   $('help-btn').onclick = help;
   $('all').onclick = () => { focus = ''; render(); };
@@ -436,7 +441,12 @@
     tab('sessions'); if (focus !== s.id) pick(s.id);
     const el = cards.get(s.id); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); }
   };
-  $('cards').onclick = (e) => { const c = e.target.closest('[data-run-id]'); if (c && !String(getSelection())) pick(c.dataset.runId); };
+  $('cards').onclick = (e) => {
+    const openBtn = e.target.closest('[data-open-sid]');
+    if (openBtn && WTLink.openFolder) { e.stopPropagation(); WTLink.openFolder(openBtn.dataset.openSid); return; }
+    const c = e.target.closest('[data-run-id]');
+    if (c && !String(getSelection())) pick(c.dataset.runId);
+  };
   $('cards').onkeydown = (e) => { const c = e.target.closest('[data-run-id]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.runId); } };
   const tip = $('tip'), hide = () => tip.classList.add('hidden'), tipFor = (e) => {
     const el = e.target.closest && e.target.closest('[data-tip]'); if (!el) return hide();
@@ -452,8 +462,9 @@
     const check = (key) => '<div class="set-row"><label for="set-' + key + '"><b>' + esc(T('set.' + key)) + '</b><small>' + esc(T('set.' + key + '.p')) + '</small></label><input id="set-' + key + '" type="checkbox" data-pref="' + key + '"' + (prefs[key] ? ' checked' : '') + '></div>';
     const budget = '<div class="set-row"><label for="set-budgetUsd"><b>' + esc(T('set.budgetUsd')) + '</b><small>' + esc(T('set.budgetUsd.p')) + '</small></label><input id="set-budgetUsd" type="number" min="0" step="0.5" data-pref-num="budgetUsd" value="' + esc(prefs.budgetUsd || 0) + '"></div>';
     const perm = Notify && prefs.notify && Notify.notifPermission() === 'denied' ? '<p class="err">' + esc(T('notify.denied')) + '</p>' : '';
+    const otlpRow = WTLink.otlp ? check('otlp') + (otlpAddr ? '<code class="set-code">' + esc(otlpAddr) + '</code>' : '') : '';
     $('settings').innerHTML = '<h2>' + esc(T('set.title')) + '</h2><p>' + esc(T('set.intro')) + '</p><div class="settings-list">'
-      + check('showCost') + budget + check('showHealth') + check('sound') + check('notify') + perm
+      + check('showCost') + budget + check('showHealth') + check('showGitDiff') + otlpRow + check('sound') + check('notify') + perm
       + check('titleBadge') + check('keepHistory') + check('persistHistory') + check('sidebar') + check('obs3d') + check('pauseOnBlur')
       + '</div><form method="dialog"><button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
   }
@@ -467,6 +478,11 @@
         const p = await Notify.requestPermission();
         if (p !== 'granted') { prefs.notify = false; el.checked = false; }
       }
+      if (k === 'otlp' && WTLink.otlp) {
+        const r = await WTLink.otlp(prefs.otlp);
+        otlpAddr = r && r.on ? r.address : '';
+        if (prefs.otlp && !(r && r.on)) { prefs.otlp = false; el.checked = false; }
+      }
       if (k === 'sound' && prefs.sound && Notify && !isObs) Notify.playChime('turn');
       if (k === 'persistHistory' && !prefs.persistHistory) store.set('history.v1', '');
       savePrefs(); applyModes(); settingsBox(); render(); place();
@@ -476,6 +492,32 @@
       savePrefs(); render();
     }
   };
+  // Local drag-and-drop JSONL reader (zero upload, parsed purely in browser memory).
+  addEventListener('dragover', (e) => { if (!isObs && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); document.body.classList.add('is-drop'); } });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('is-drop'); });
+  addEventListener('drop', (e) => {
+    if (isObs) return;
+    document.body.classList.remove('is-drop');
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file || !/\.jsonl$/i.test(file.name)) return;
+    e.preventDefault();
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const turns = new window.WTParse.Turns();
+        for (const line of String(reader.result || '').split(/\r?\n/)) {
+          if (!line.trim()) continue;
+          try { turns.push(JSON.parse(line)); } catch (_) { /* ignore partial line */ }
+        }
+        if (!turns.known) return;
+        const now = Date.now(), name = file.name.slice(0, 48);
+        if (!turns.title) turns.title = name;
+        localFileState = WTState.build([{ id: 'local-1', agent: 'claude-code', turns, reg: null, helpers: 0, fileAt: turns.lastAt || now }], { tool: 'claude-code', found: true, error: '', dir: '', unreadable: 0, list: false }, now, false);
+        demo = null; focus = 'local-1'; render(); place();
+      } catch (_) { /* ignore invalid file */ }
+    };
+    reader.readAsText(file);
+  });
   $('copy-md').onclick = async () => {
     if (!History || !state) return;
     const md = History.toMarkdown(state, { lang: WTText.lang, sessionId: focus });

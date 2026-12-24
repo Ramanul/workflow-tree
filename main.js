@@ -1,10 +1,10 @@
 'use strict';
 // The desktop shell: one window, one reader. It opens no network connection. It listens on the local network only while
 // the person has the page for their phone turned on (core/share.js).
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { ClaudeSource } = require('./core/claude');
+const { MultiSource } = require('./core/sources');
 const { Share } = require('./core/share');
 
 // A portable copy keeps its own settings in a folder next to the program, so it leaves nothing on the computer.
@@ -29,7 +29,7 @@ process.on('uncaughtException', log);
 process.on('unhandledRejection', log);
 
 let win = null, latest = null, last = '', reading = false, lastError = '';
-const source = new ClaudeSource();
+const source = new MultiSource();
 
 async function look() {
   if (reading || !win || win.isDestroyed()) return;
@@ -49,6 +49,21 @@ ipcMain.handle('share', async (e, on) => {
   if (!on) { share.stop(); return null; }
   try { return await share.start(typeof on === 'string' ? on : app.commandLine.getSwitchValue('share-host')); } catch (err) { if (err.code !== 'NONET' && err.code !== 'CANCELLED') log(err); return { error: err.code || String(err.message) }; }
 });
+ipcMain.handle('otlp', async (e, on) => {
+  if (!win || e.sender !== win.webContents) return null;
+  if (!on) { source.stopOtlp(); return { on: false, address: '' }; }
+  try { const info = await source.otlp.start(); last = ''; look(); return info; } catch (err) { log(err); return { on: false, error: err.code || String(err.message) }; }
+});
+ipcMain.handle('open-folder', async (e, sid) => {
+  if (!win || e.sender !== win.webContents) return false;
+  const dir = source.cwdOf(sid);
+  if (!dir) return false;
+  try {
+    if (!fs.existsSync(dir)) return false;
+    await shell.openPath(dir);
+    return true;
+  } catch (err) { log(err); return false; }
+});
 
 const FILE = path.join(__dirname, 'ui', 'index.html');
 function open() {
@@ -57,7 +72,7 @@ function open() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; share.stop(); });
+  win.on('closed', () => { win = null; share.stop(); source.stopOtlp(); });
   // The page is only ever the local file; everything else stays closed.
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

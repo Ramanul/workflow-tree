@@ -35,6 +35,11 @@ node bin/workflow-tree.js --demo --no-open   # linie live în terminal
 
 Pentru OBS Studio (Browser Source), deschide `/obs` (sau `/obs?compact=1` pentru capsulă flotantă) și apasă `K` pentru a schimba fundalul (`transparent` / `#000000` / `#00ff00`).
 
+- **Receptor OTLP multi-agent (opt-in, oprit implicit)** pe `127.0.0.1:4318` (`/v1/traces` și `/v1/logs`). Pornește-l din **Setări** (desktop) sau cu `--otlp` în CLI pentru a vedea și alți agenți AI (OpenTelemetry) alături de Claude Code. Prompturile și conținutul sunt eliminate la sosire.
+- **Rezumat Git diff (read-only)** și buton **Deschide dosar** pe cardul sesiunii selectate (ascuns pe telefon/LAN; fișierele sensibile sunt redactate).
+- **Drag-and-drop local `.jsonl`** — trage orice fișier de sesiune în fereastră sau în demo-ul web static (`npm run build:web` → `docs/demo/`) pentru inspecție locală fără upload.
+- **Teme personalizate:** vezi [THEMES.md](THEMES.md).
+
 Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Exemplul este mereu marcat ca având date inventate.
 
 ## Setări și noutăți v1.1

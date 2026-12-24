@@ -1,20 +1,39 @@
 {
   "name": "workflow-tree",
   "productName": "Workflow Tree",
-  "version": "1.1.0",
-  "description": "See what your AI coding sessions are doing now. Reads local Claude Code session files, read-only.",
+  "version": "1.2.0",
+  "description": "See what your AI coding sessions are doing now. Local-first, read-only, Claude Code + OTLP.",
   "main": "main.js",
   "bin": {
     "workflow-tree": "./bin/workflow-tree.js"
   },
+  "files": [
+    "bin/",
+    "core/",
+    "ui/",
+    "LICENSE",
+    "README.md",
+    "README.ro.md",
+    "THIRD-PARTY.md",
+    "THEMES.md"
+  ],
+  "keywords": [
+    "ai",
+    "claude-code",
+    "otlp",
+    "observability",
+    "obs",
+    "local-first",
+    "webgl"
+  ],
   "author": "Ramanul",
   "license": "MIT",
-  "private": true,
   "scripts": {
     "start": "electron .",
     "start:cli": "node bin/workflow-tree.js",
     "demo": "electron . --demo",
     "test": "node --test test/*.test.js",
+    "build:web": "node tools/build-web.mjs",
     "pack": "node tools/pack.mjs"
   },
   "devDependencies": {

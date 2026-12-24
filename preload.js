@@ -7,5 +7,7 @@ contextBridge.exposeInMainWorld('wt', {
   onState: (cb) => { ipcRenderer.on('state', (e, s) => cb(s)); },
   share: (on) => ipcRenderer.invoke('share', on), // true, false or one of the addresses offered
   onShareEnd: (cb) => { ipcRenderer.on('share-end', (e, why) => cb(String(why))); },
+  otlp: (on) => ipcRenderer.invoke('otlp', Boolean(on)),
+  openFolder: (sid) => ipcRenderer.invoke('open-folder', String(sid || '')),
   report: (text) => ipcRenderer.send('report', String(text)),
 });

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Workflow Tree</title>
+<link rel="icon" href="icon.ico">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-tab="sessions">
+<canvas id="canvas" aria-hidden="true"></canvas>
+<header class="titlebar">
+  <h1 class="app-title">Workflow Tree <small data-t="app.sub"></small></h1>
+  <span class="topo-pill" id="badge" role="status"></span>
+  <span class="grow"></span>
+  <button class="topo-btn" id="demo" type="button"></button>
+  <label class="pick"><span data-t="lbl.theme"></span><select id="theme"></select></label>
+  <span class="langs" id="langs" role="group"></span>
+  <button class="topo-btn" id="settings-btn" type="button" data-t="btn.settings"></button>
+  <button class="topo-btn hidden" id="phone-btn" type="button"></button>
+  <button class="topo-btn" id="help-btn" type="button" data-t="btn.help"></button>
+</header>
+<div class="status-banner" id="banner">
+  <span class="sb-now"><i class="sb-dot"></i><b data-t="now"></b> <span id="now-text"></span></span>
+  <button class="sb-pill" id="turn" type="button"><b data-t="turn"></b> <span id="turn-text"></span></button>
+  <span class="sb-pill hidden" id="cost-pill"></span>
+  <span class="sb-pill hidden" id="health-pill" role="alert"></span>
+  <span class="note" id="note" role="status"></span>
+</div>
+<nav class="right-tabs" id="tabs" role="tablist">
+  <button class="rtab only-narrow" type="button" role="tab" data-tab="tree" data-t="tab.tree"></button>
+  <button class="rtab" type="button" role="tab" data-tab="sessions" data-t="tab.sessions"></button>
+  <button class="rtab" type="button" role="tab" data-tab="journal" data-t="tab.journal"></button>
+</nav>
+<main class="tree" id="tree">
+  <div class="scope"><span id="scope"></span><button class="link" id="all" type="button" data-t="btn.all"></button></div>
+  <div id="labels"></div>
+  <section class="empty hidden" id="empty"></section>
+</main>
+<aside id="forest-panel" class="panel">
+  <div class="panel-actions" id="panel-actions">
+    <button class="link" id="copy-md" type="button" data-t="btn.copy.md"></button>
+    <button class="link" id="save-md" type="button" data-t="btn.save.md"></button>
+  </div>
+  <div class="forest-group" id="cards"></div>
+  <ol class="forest-group journal" id="journal"></ol>
+</aside>
+<div class="obs-hud hidden" id="obs-hud" aria-live="polite"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<footer class="footer-bar" id="keys"></footer>
+<div class="tip hidden" id="tip" role="tooltip"></div>
+<dialog class="help" id="help"></dialog>
+<dialog class="help" id="phone"></dialog>
+<dialog class="help" id="settings"></dialog>
+<script src="i18n.js"></script>
+<script src="core/parse.js"></script>
+<script src="core/cost.js"></script>
+<script src="core/health.js"></script>
+<script src="core/history.js"></script>
+<script src="core/alerts.js"></script>
+<script src="core/state.js"></script>
+<script src="demo.js"></script>
+<script src="flow-colors.js"></script>
+<script src="art-skins.js"></script>
+<script src="themes.js"></script>
+<script src="art-dom.js"></script>
+<script src="notify.js"></script>
+<script src="qr.js"></script>
+<script src="link.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

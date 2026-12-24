@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const OWN = [
   'ui/app.js', 'ui/link.js', 'ui/notify.js', 'ui/themes.js', 'ui/art-dom.js', 'ui/art-skins.js', 'ui/flow-colors.js', 'ui/index.html', 'ui/app.css',
-  'core/parse.js', 'core/cost.js', 'core/health.js', 'core/history.js', 'core/alerts.js', 'core/state.js', 'core/claude.js', 'core/share.js', 'core/local-server.js',
+  'core/parse.js', 'core/cost.js', 'core/health.js', 'core/history.js', 'core/alerts.js', 'core/state.js', 'core/claude.js', 'core/git-stat.js', 'core/sources.js', 'core/otlp.js', 'core/share.js', 'core/local-server.js',
   'bin/workflow-tree.js', 'main.js', 'preload.js',
 ];
 

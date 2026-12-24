@@ -37,8 +37,9 @@ test('the state goes out without the folder path', async (t) => {
   assert.ok(STATE.source.dir, 'the original is not changed'); assert.equal(r.head['access-control-allow-origin'], undefined);
 });
 
-test('phone state strips collision file names and redacts sensitive names', async (t) => {
+test('phone state strips collision file names, gitStat and redacts sensitive names', async (t) => {
   const rich = Object.assign({}, STATE, {
+    sessions: [{ id: 's1', gitStat: { files: [{ file: 'private-mod.js', changes: 9 }], summary: '1 file changed' }, turns: [] }],
     events: [{ at: 1, sid: 's1', step: 5, kind: 'edit', target: '.env', result: 'ok' }],
     health: { collisions: [{ fileKey: 'abcd1234', file: 'secret.js', sessionIds: ['s1', 's2'] }], loopCount: 1, level: 'alert' },
   });
@@ -48,6 +49,8 @@ test('phone state strips collision file names and redacts sensitive names', asyn
   assert.equal(parsed.readOnly, true);
   assert.equal(parsed.health.count, 1);
   assert.deepEqual(parsed.health.collisions, []);
+  assert.equal(parsed.sessions[0].gitStat, undefined);
+  assert.ok(!r.body.includes('private-mod.js'));
   assert.ok(!r.body.includes('abcd1234'));
   assert.ok(!r.body.includes('secret.js'));
   assert.ok(!r.body.includes('.env'));

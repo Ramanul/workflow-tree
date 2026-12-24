@@ -31,6 +31,9 @@ function sanitizeLocalState(state) {
   const events = Array.isArray(state.events) ? state.events.map((e) => Object.assign({}, e, { target: redact(e.target) })) : [];
   const sessions = Array.isArray(state.sessions) ? state.sessions.map((s) => {
     const out = Object.assign({}, s);
+    if (out.gitStat && Array.isArray(out.gitStat.files)) {
+      out.gitStat = { files: out.gitStat.files.map((f) => ({ file: redact(f.file), changes: f.changes })), summary: out.gitStat.summary };
+    }
     if (out.now && out.now.target) out.now = Object.assign({}, out.now, { target: redact(out.now.target) });
     if (out.loop && out.loop.target) out.loop = Object.assign({}, out.loop, { target: redact(out.loop.target) });
     if (Array.isArray(out.turns)) out.turns = out.turns.map((t) => Object.assign({}, t, { files: Array.isArray(t.files) ? t.files.map(redact) : [] }));

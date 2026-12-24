@@ -81,7 +81,7 @@
     const durMs = turn ? ((st.status === 'working' ? now : turn.stopAt || lastAt) - turn.at) : 0;
     const burn = Cost && Cost.burnRate ? Cost.burnRate(cost.usd, durMs) : { usdPerHour: null, level: 'unknown' };
     const base = {
-      id, title: t.title || (x.reg && x.reg.name) || '', project: String(t.cwd || '').split(/[\\/]/).filter(Boolean).pop() || '', branch: t.branch && t.branch !== 'HEAD' ? t.branch : '',
+      id, agent: x.agent || 'claude-code', title: t.title || (x.reg && x.reg.name) || '', project: String(t.cwd || '').split(/[\\/]/).filter(Boolean).pop() || '', branch: t.branch && t.branch !== 'HEAD' ? t.branch : '',
       model: t.model || '', status: st.status, why: st.why, sure: st.sure,
       lastAt, helpers: x.helpers || 0,
       turn: turn ? { by: turn.by, at: turn.at, partial: turn.partial, endAt: st.status === 'working' ? 0 : turn.stopAt || lastAt } : null,
@@ -90,6 +90,7 @@
       cost, burn,
       loop: loopInfo || (Health && Health.detectLoop ? Health.detectLoop(turn, now) : { active: false, kind: 'none', fails: 0, target: '', level: 'estimate' }),
     };
+    if (x.gitStat) base.gitStat = x.gitStat;
     base.turns = History && History.turnsOf ? History.turnsOf(t, base) : [];
     return base;
   }
