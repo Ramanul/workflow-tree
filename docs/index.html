@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Workflow Tree: see which Claude Code session is waiting for you</title>
+<meta name="description" content="One screen for all your Claude Code sessions: which one works, which one finished, which one waits for you. Free, local, read-only.">
+<link rel="canonical" href="https://ramanul.github.io/workflow-tree/">
+<link rel="alternate" hreflang="en" href="https://ramanul.github.io/workflow-tree/">
+<link rel="alternate" hreflang="ro" href="https://ramanul.github.io/workflow-tree/ro.html">
+<meta property="og:title" content="Workflow Tree">
+<meta property="og:description" content="One screen for all your Claude Code sessions: which one works, which one finished, which one waits for you.">
+<meta property="og:image" content="https://ramanul.github.io/workflow-tree/social-preview.png">
+<meta property="og:url" content="https://ramanul.github.io/workflow-tree/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="demo/icon.ico">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<div class="wrap">
+<div class="trunk" aria-hidden="true"></div><div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <b>Workflow Tree</b>
+  <a href="#read">How to read it</a>
+  <a href="#start">Start it</a>
+  <a href="#questions">Questions</a>
+  <a href="https://github.com/Ramanul/workflow-tree">Code on GitHub</a>
+  <a href="ro.html" lang="ro" hreflang="ro">Română</a>
+</header>
+
+<main>
+<div class="hero">
+  <div>
+    <h1>Which of your AI sessions is <em>waiting for you?</em></h1>
+    <p class="lead">Run three Claude Code sessions at once and you soon lose track. Workflow Tree puts them on one screen: who is working, who has finished, who needs an answer from you.</p>
+    <p class="go"><a class="turn" href="demo/">Try it here, nothing to install</a> <a href="#start">Start it on your computer</a></p>
+    <p class="facts">Free, open source, for Windows, Linux and macOS. It only looks: it cannot touch your sessions.</p>
+  </div>
+  <figure class="film" id="film">
+    <video controls preload="none" playsinline width="1920" height="1080" poster="film/film.en.jpg" aria-label="One-minute film of Workflow Tree with written explanations"><source src="film/film.en.mp4" type="video/mp4"><a href="film/film.en.mp4">Watch the film</a></video>
+    <figcaption>One minute, no sound, explained in writing. The sessions in it are made up.</figcaption>
+  </figure>
+</div>
+
+<section id="read">
+  <h2>How to read the screen</h2>
+  <p class="under">Start with the yellow button. If it says nobody is waiting, you can go on with your own work.</p>
+  <img class="shot" src="film/guide.en.webp" width="1920" height="1080" loading="lazy" alt="The Workflow Tree window with seven numbered parts, explained in the list below">
+  <ol class="numbers">
+    <li><b>Now</b>How many sessions are working this moment.</li>
+    <li><b>Your turn</b>How many finished, asked you something or need your approval. Click it to jump to the first one.</li>
+    <li><b>The tree</b>Read it from the bottom up. Each knot is one kind of work: your request, looking things up, reading, thinking, editing, commands, tests. Point at a knot and it explains itself.</li>
+    <li><b>A session</b>Its name, what it does now and for how long. Click it to see its folder, duration, tokens and changed files.</li>
+    <li><b>What happened</b>The latest actions, with the time and whether they worked.</li>
+    <li><b>Theme</b>Eight looks. Choose Plain on an older computer or on battery.</li>
+    <li><b>How to read it</b>The same explanations, inside the app.</li>
+  </ol>
+  <ul class="colours" aria-label="What the colours mean">
+    <li><i style="--c:var(--working)"></i>Blue: working</li>
+    <li><i style="--c:var(--worked)"></i>Green: it worked</li>
+    <li><i style="--c:var(--your-turn)"></i>Yellow: waiting for you</li>
+    <li><i style="--c:var(--error)"></i>Red: an error</li>
+    <li><i style="--c:var(--unused)"></i>Grey: not used</li>
+  </ul>
+</section>
+
+<section id="start">
+  <h2>Start it on your computer</h2>
+  <ol class="steps">
+    <li><h3>1. Check that you have Node.js and Git</h3><p>You need <a href="https://nodejs.org">Node.js</a> 20 or newer and <a href="https://git-scm.com/downloads">Git</a>. To check, type <code>node --version</code> and <code>git --version</code> in a terminal.</p></li>
+    <li><h3>2. Type this in a terminal</h3>
+      <div class="command"><code>npx github:Ramanul/workflow-tree</code><button type="button" data-copy="Copied">Copy</button></div>
+      <p>The first time, npm asks if it may download the program: answer <code>y</code>. The page then opens in your browser, from your own computer. To stop it, press Ctrl and C in the terminal.</p></li>
+    <li><h3>3. Send a message in Claude Code</h3><p>The session appears in the tree in a few seconds. No session at hand? Press <b>See an example</b>.</p></li>
+  </ol>
+  <p class="under">Would you rather have a window of its own? There is a <a href="https://github.com/Ramanul/workflow-tree/releases/latest">Windows version to download</a>: unpack it and open <code>Workflow Tree.exe</code>. Nothing gets installed.</p>
+</section>
+
+<section>
+  <h2>It looks, and that is all</h2>
+  <div class="two">
+    <div><h3>What it does</h3><ul>
+      <li>Reads the session files Claude Code already keeps on your computer.</li>
+      <li>Shows the kind of work, the name of the file or program, the time and the result.</li>
+      <li>Warns you when two sessions edit the same file, or when a test keeps failing.</li>
+      <li>Can play a sound when it is your turn, if you turn that on.</li></ul></div>
+    <div class="no"><h3>What it does not do</h3><ul>
+      <li>It does not send anything to the internet. No account, no statistics.</li>
+      <li>It does not show your messages or what is inside your files.</li>
+      <li>It does not write to a session, stop it or approve anything.</li>
+      <li>It does not guess: what cannot be known is marked “not known” or “estimate”.</li></ul></div>
+  </div>
+  <p class="under" style="margin-top:26px">You do not have to take my word for it. <a href="https://github.com/Ramanul/workflow-tree#trust">See how to check it yourself</a>.</p>
+</section>
+
+<section>
+  <h2>Pick the look you can live with all day</h2>
+  <div class="looks">
+    <figure><img src="site/hologram.webp" width="1200" height="750" loading="lazy" alt="The Hologram theme"><figcaption>Hologram</figcaption></figure>
+    <figure><img src="site/light-of-ra.webp" width="1200" height="750" loading="lazy" alt="The Light of Ra theme"><figcaption>Light of Ra</figcaption></figure>
+    <figure><img src="site/alien-mind.webp" width="1200" height="750" loading="lazy" alt="The Alien mind theme"><figcaption>Alien mind</figcaption></figure>
+    <figure><img src="site/beyond.webp" width="1200" height="750" loading="lazy" alt="The Beyond theme"><figcaption>Beyond</figcaption></figure>
+    <figure><img src="site/lumina.webp" width="1200" height="806" loading="lazy" alt="The Light theme"><figcaption>Light</figcaption></figure>
+    <figure><img src="site/plain.webp" width="1200" height="750" loading="lazy" alt="The Plain theme"><figcaption>Plain, the lightest for your computer</figcaption></figure>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <details><summary>I opened it and the tree is empty. Why?</summary><p>It shows sessions from the last 24 hours. Send a message in Claude Code and wait a few seconds. If your sessions are in WSL or in a folder of your choice, tell it where: <code>npx github:Ramanul/workflow-tree --dir=&lt;path to .claude&gt;</code>.</p></details>
+  <details><summary>Windows warns me about the downloaded program. Is that normal?</summary><p>Yes, for now: the program is not signed yet. If you downloaded it from this project’s GitHub page, choose <b>More info</b>, then <b>Run anyway</b>. If you would rather not, use the <code>npx</code> command, which shows no such warning.</p></details>
+  <details><summary>Will it slow my computer down?</summary><p>A little. On a 2016 processor the 3D themes used about 30% of one core with the window in front, and 2 to 3% minimised. The Plain theme uses less. <a href="https://github.com/Ramanul/workflow-tree#what-your-computer-needs">All the measurements</a>.</p></details>
+  <details><summary>What is “API equiv.”? Do I have to pay that?</summary><p>No. It is what the same work would cost at public API prices. If you pay a flat subscription, turn it off in Settings.</p></details>
+  <details><summary>Does it work with other AI agents?</summary><p>It is made for Claude Code. Agents that report through OpenTelemetry can be shown too, with fewer details. That part is experimental.</p></details>
+  <details><summary>Was it tried on Linux and macOS?</summary><p>The same tests run on all three systems for every version. By hand, it was used on Windows 11. If you try it on a Mac, <a href="https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml">your word would help</a>.</p></details>
+</section>
+
+<section class="last">
+  <h2>Did it help you?</h2>
+  <p class="under">The app sends no statistics, so I only know what you tell me. Two sentences are enough: what you used it for, and what was missing.</p>
+  <p class="go"><a class="turn" href="https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml">Tell me how it went</a> <a href="https://github.com/Ramanul/workflow-tree/issues/new?template=bug_report.yml">Report a problem</a> <a href="https://ko-fi.com/ramanul">Support the app</a></p>
+</section>
+</main>
+
+<footer>
+  <p>Workflow Tree is free, under the MIT licence. An independent project, not made or endorsed by Anthropic.</p>
+  <p>This page keeps no cookies and counts no visitors. GitHub, which hosts it, has its own privacy rules.</p>
+</footer>
+</div>
+<script src="site/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Workflow Tree: vezi care sesiune Claude Code te așteaptă</title>
+<meta name="description" content="Un singur ecran pentru toate sesiunile tale Claude Code: care lucrează, care a terminat, care te așteaptă. Gratuit, pe calculatorul tău, doar se uită.">
+<link rel="canonical" href="https://ramanul.github.io/workflow-tree/ro.html">
+<link rel="alternate" hreflang="en" href="https://ramanul.github.io/workflow-tree/">
+<link rel="alternate" hreflang="ro" href="https://ramanul.github.io/workflow-tree/ro.html">
+<meta property="og:title" content="Workflow Tree">
+<meta property="og:description" content="Un singur ecran pentru toate sesiunile tale Claude Code: care lucrează, care a terminat, care te așteaptă.">
+<meta property="og:image" content="https://ramanul.github.io/workflow-tree/social-preview.png">
+<meta property="og:url" content="https://ramanul.github.io/workflow-tree/ro.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="demo/icon.ico">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<div class="wrap">
+<div class="trunk" aria-hidden="true"></div><div class="thread" aria-hidden="true"></div>
+
+<header class="top">
+  <b>Workflow Tree</b>
+  <a href="#read">Cum se citește</a>
+  <a href="#start">Pornește-l</a>
+  <a href="#questions">Întrebări</a>
+  <a href="https://github.com/Ramanul/workflow-tree">Codul pe GitHub</a>
+  <a href="./" lang="en" hreflang="en">English</a>
+</header>
+
+<main>
+<div class="hero">
+  <div>
+    <h1>Care dintre sesiunile tale AI <em>te așteaptă pe tine?</em></h1>
+    <p class="lead">Pornești trei sesiuni Claude Code deodată și repede le pierzi șirul. Workflow Tree le pune pe un singur ecran: cine lucrează, cine a terminat, cine are nevoie de un răspuns de la tine.</p>
+    <p class="go"><a class="turn" href="demo/?lang=ro">Încearcă aici, fără instalare</a> <a href="#start">Pornește-l pe calculatorul tău</a></p>
+    <p class="facts">Gratuit, cu codul la vedere, pentru Windows, Linux și macOS. Doar se uită: nu poate atinge sesiunile tale.</p>
+  </div>
+  <figure class="film" id="film">
+    <video controls preload="none" playsinline width="1920" height="1080" poster="film/film.ro.jpg" aria-label="Film de un minut despre Workflow Tree, cu explicații scrise"><source src="film/film.ro.mp4" type="video/mp4"><a href="film/film.ro.mp4">Vezi filmul</a></video>
+    <figcaption>Un minut, fără sunet, explicat în scris. Sesiunile din el sunt inventate.</figcaption>
+  </figure>
+</div>
+
+<section id="read">
+  <h2>Cum se citește ecranul</h2>
+  <p class="under">Începe cu butonul galben. Dacă scrie că nu te așteaptă nimeni, poți să-ți vezi de treabă.</p>
+  <img class="shot" src="film/guide.ro.webp" width="1920" height="1080" loading="lazy" alt="Fereastra Workflow Tree cu șapte părți numerotate, explicate în lista de mai jos">
+  <ol class="numbers">
+    <li><b>Acum</b>Câte sesiuni lucrează în clipa asta.</li>
+    <li><b>Rândul tău</b>Câte au terminat, te-au întrebat ceva sau îți cer aprobarea. Un clic te duce la prima.</li>
+    <li><b>Arborele</b>Se citește de jos în sus. Fiecare nod e un fel de muncă: cererea ta, documentarea, cititul, gânditul, scrisul, comenzile, testele. Pui mouse-ul pe un nod și îți explică.</li>
+    <li><b>O sesiune</b>Numele ei, ce face acum și de cât timp. Un clic îți arată dosarul, durata, consumul și fișierele schimbate.</li>
+    <li><b>Ce s-a întâmplat</b>Ultimele acțiuni, cu ora și dacă au mers.</li>
+    <li><b>Tema</b>Opt aspecte. Alege Simplu pe un calculator mai vechi sau pe baterie.</li>
+    <li><b>Cum se citește</b>Aceleași explicații, în aplicație.</li>
+  </ol>
+  <ul class="colours" aria-label="Ce înseamnă culorile">
+    <li><i style="--c:var(--working)"></i>Albastru: lucrează</li>
+    <li><i style="--c:var(--worked)"></i>Verde: a mers</li>
+    <li><i style="--c:var(--your-turn)"></i>Galben: te așteaptă</li>
+    <li><i style="--c:var(--error)"></i>Roșu: eroare</li>
+    <li><i style="--c:var(--unused)"></i>Gri: nefolosit</li>
+  </ul>
+</section>
+
+<section id="start">
+  <h2>Pornește-l pe calculatorul tău</h2>
+  <ol class="steps">
+    <li><h3>1. Verifică dacă ai Node.js și Git</h3><p>Ai nevoie de <a href="https://nodejs.org">Node.js</a> 20 sau mai nou și de <a href="https://git-scm.com/downloads">Git</a>. Ca să afli, scrie în terminal <code>node --version</code> și <code>git --version</code>.</p></li>
+    <li><h3>2. Scrie asta în terminal</h3>
+      <div class="command"><code>npx github:Ramanul/workflow-tree</code><button type="button" data-copy="Copiat">Copiază</button></div>
+      <p>Prima dată, npm te întreabă dacă poate descărca programul: răspunzi <code>y</code>. Pagina se deschide apoi în browserul tău, de pe calculatorul tău. Ca să-l oprești, apeși Ctrl și C în terminal.</p></li>
+    <li><h3>3. Trimite un mesaj în Claude Code</h3><p>Sesiunea apare în arbore în câteva secunde. N-ai nicio sesiune la îndemână? Apasă <b>Vezi un exemplu</b>.</p></li>
+  </ol>
+  <p class="under">Vrei mai bine o fereastră a ei? Există o <a href="https://github.com/Ramanul/workflow-tree/releases/latest">versiune de descărcat pentru Windows</a>: o dezarhivezi și deschizi <code>Workflow Tree.exe</code>. Nu se instalează nimic.</p>
+</section>
+
+<section>
+  <h2>Se uită, și atât</h2>
+  <div class="two">
+    <div><h3>Ce face</h3><ul>
+      <li>Citește fișierele de sesiune pe care Claude Code le ține deja pe calculatorul tău.</li>
+      <li>Arată felul de muncă, numele fișierului sau al programului, ora și rezultatul.</li>
+      <li>Te anunță când două sesiuni scriu în același fișier sau când un test tot pică.</li>
+      <li>Poate suna când e rândul tău, dacă pornești tu asta.</li></ul></div>
+    <div class="no"><h3>Ce nu face</h3><ul>
+      <li>Nu trimite nimic pe internet. Fără cont, fără statistici.</li>
+      <li>Nu arată mesajele tale și nici ce e în fișierele tale.</li>
+      <li>Nu scrie într-o sesiune, nu o oprește și nu aprobă nimic.</li>
+      <li>Nu ghicește: ce nu se poate ști e marcat „nu se știe” sau „estimare”.</li></ul></div>
+  </div>
+  <p class="under" style="margin-top:26px">Nu trebuie să mă crezi pe cuvânt. <a href="https://github.com/Ramanul/workflow-tree/blob/main/README.ro.md">Vezi cum verifici singur</a>.</p>
+</section>
+
+<section>
+  <h2>Alege aspectul cu care poți sta toată ziua</h2>
+  <div class="looks">
+    <figure><img src="site/hologram.webp" width="1200" height="750" loading="lazy" alt="Tema Holograma"><figcaption>HOLO</figcaption></figure>
+    <figure><img src="site/light-of-ra.webp" width="1200" height="750" loading="lazy" alt="Tema RA"><figcaption>RA</figcaption></figure>
+    <figure><img src="site/alien-mind.webp" width="1200" height="750" loading="lazy" alt="Tema MINTE"><figcaption>MINTE</figcaption></figure>
+    <figure><img src="site/beyond.webp" width="1200" height="750" loading="lazy" alt="Tema DINCOLO"><figcaption>DINCOLO</figcaption></figure>
+    <figure><img src="site/lumina.webp" width="1200" height="806" loading="lazy" alt="Tema LUMINA"><figcaption>LUMINA</figcaption></figure>
+    <figure><img src="site/plain.webp" width="1200" height="750" loading="lazy" alt="Tema SIMPLU"><figcaption>SIMPLU, cea mai ușoară pentru calculator</figcaption></figure>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Întrebări</h2>
+  <details><summary>L-am deschis și arborele e gol. De ce?</summary><p>Arată sesiunile din ultimele 24 de ore. Trimite un mesaj în Claude Code și așteaptă câteva secunde. Dacă sesiunile sunt în WSL sau într-un dosar ales de tine, spune-i unde: <code>npx github:Ramanul/workflow-tree --dir=&lt;calea spre .claude&gt;</code>.</p></details>
+  <details><summary>Windows mă avertizează la programul descărcat. E normal?</summary><p>Da, deocamdată: programul nu e semnat încă. Dacă l-ai descărcat de pe pagina de GitHub a proiectului, alege <b>Mai multe informații</b>, apoi <b>Se execută oricum</b>. Dacă nu vrei, folosește comanda <code>npx</code>, care nu dă avertismentul acesta.</p></details>
+  <details><summary>Îmi încetinește calculatorul?</summary><p>Puțin. Pe un procesor din 2016, temele 3D au folosit cam 30% dintr-un nucleu cu fereastra în față și 2–3% minimizată. Tema simplă folosește mai puțin. <a href="https://github.com/Ramanul/workflow-tree/blob/main/README.ro.md">Toate măsurătorile</a>.</p></details>
+  <details><summary>Ce e „Echiv. API”? Trebuie să plătesc suma aceea?</summary><p>Nu. E cât ar costa aceeași muncă la prețurile publice pentru programatori (API). Dacă plătești un abonament fix, o oprești din Setări.</p></details>
+  <details><summary>Merge și cu alți agenți AI?</summary><p>E făcut pentru Claude Code. Agenții care raportează prin OpenTelemetry pot apărea și ei, cu mai puține detalii. Partea aceasta e experimentală.</p></details>
+  <details><summary>A fost încercat pe Linux și macOS?</summary><p>Aceleași teste rulează pe toate trei sistemele la fiecare versiune. De mână a fost folosit pe Windows 11. Dacă îl încerci pe un Mac, <a href="https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml">părerea ta ajută</a>.</p></details>
+</section>
+
+<section class="last">
+  <h2>Ți-a folosit?</h2>
+  <p class="under">Aplicația nu trimite statistici, deci știu doar ce-mi spui tu. Ajung două propoziții, și în română: la ce l-ai folosit și ce ți-a lipsit.</p>
+  <p class="go"><a class="turn" href="https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml">Spune-mi cum a fost</a> <a href="https://github.com/Ramanul/workflow-tree/issues/new?template=bug_report.yml">Raportează o problemă</a> <a href="https://ko-fi.com/ramanul">Sprijină aplicația</a></p>
+</section>
+</main>
+
+<footer>
+  <p>Workflow Tree e gratuit, sub licența MIT. Proiect independent, nefăcut și neaprobat de Anthropic.</p>
+  <p>Pagina nu pune cookie-uri și nu numără vizitatorii. GitHub, care o găzduiește, are regulile lui de confidențialitate.</p>
+</footer>
+</div>
+<script src="site/site.js"></script>
+</body>
+</html>

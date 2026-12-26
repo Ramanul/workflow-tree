@@ -36,7 +36,7 @@
     "start": "electron .",
     "start:cli": "node bin/workflow-tree.js",
     "demo": "electron . --demo",
-    "test": "node --test test/*.test.js",
+    "test": "node tools/test.mjs",
     "build:web": "node tools/build-web.mjs",
     "pack": "node tools/pack.mjs"
   },
