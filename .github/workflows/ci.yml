@@ -20,8 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
         node: [20, 22, 24, 26]
+        # GitHub often has no free Apple silicon machine and drops the job after 15 minutes, so the oldest and the newest Node run on Intel.
+        include:
+          - { os: macos-26-intel, node: 20 }
+          - { os: macos-26-intel, node: 26 }
+          - { os: macos-latest, node: 24 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
