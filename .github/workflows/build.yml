@@ -60,6 +60,7 @@ jobs:
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }} # this job has no checkout, so gh cannot guess the repository
           TAG_NAME: ${{ github.ref_name }}
         working-directory: release-assets
         run: |
