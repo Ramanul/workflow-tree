@@ -1,27 +1,79 @@
 # Workflow Tree
 
-**See what your AI coding sessions are doing right now, as a living tree.** Free, open source, in English and Romanian.
+**See what your AI coding sessions are doing right now, as a living tree.** A free desktop app, open source, in English and
+Romanian ([citește în română](README.ro.md)).
 
 ![The tree in the Deep sea theme, with example data](docs/deep-sea.png)
 
 When several Claude Code sessions run at once, it is hard to know which one works, which one finished and which one is
-waiting for you. Workflow Tree answers that in one look:
-
-- **Now**: how many sessions are working, and on what: reading the project, editing files, running commands, testing.
-- **Your turn**: which sessions finished or asked you something.
-- **What happened**: the latest actions, with the time and whether they worked.
+waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer and shows the answer on one
+screen. It only looks: it cannot write to a session, stop it or approve anything.
 
 You do not need to be a programmer to read it. Every step has a plain explanation: point at it.
 
+## What you see on the screen
+
+![One session opened in the Plain theme, with example data](docs/open-session.png)
+
+| Part | What it tells you | What you can do with it |
+| --- | --- | --- |
+| **Now** (top left) | how many sessions are working this moment | |
+| **Your turn** (top) | how many sessions finished, asked you something or need your approval | click it to jump to the first one |
+| **API equiv.** (top) | what the current work would cost at public API prices; an estimate, not your bill | turn it off in Settings if you pay a flat subscription |
+| **The tree** (middle) | the kinds of work, from the bottom up: your request, looking things up, reading the project, thinking, editing files, running commands, testing. Each knot says how many times and what was last | point at a knot for its explanation |
+| **Threads on the trunk** | one thread is one session at work; it ends at the step where that session is now | |
+| **Sessions** (right) | one card per session: its name, its state, what it does and for how long | click a card: the tree shows only that session, and the card opens with its folder, branch, model, duration, tokens, changed files and last turns |
+| **What happened** (right) | the latest actions, with the time and whether they worked | |
+| **Copy summary / Save .md** | a short text report: kinds of work, times and results, never your messages | paste it in a note or a message |
+
+Colours mean the same in every theme: **blue** works, **green** worked, **yellow** waits for you, **red** is an error,
+**grey** was not used.
+
+It can also warn you when two sessions edit the same file, or when one keeps repeating the same failing test.
+
+## What your computer needs
+
+| | Minimum | Good to know |
+| --- | --- | --- |
+| System | Windows 10 or 11, 64-bit | tested on Windows 11 x64 only, see [Where it runs](#where-it-runs) |
+| Memory | about 400 MB free | it uses 250 to 390 MB |
+| Disk | 380 MB | the download is about 150 MB |
+| Graphics card | any that works with today's browsers | without one, the app switches by itself to the plain drawing |
+| Internet | not needed | only to download it |
+| Claude Code | installed on the same computer | without it you can still open the built-in example |
+
+**How much it uses.** Measured on a 2016 processor (Xeon E5-2673 v4, 2.3 GHz) with a GTX 1060 3 GB, Windows 11, on a computer
+that was also doing other work. The processor numbers are parts of **one core**; Task Manager divides them by the number
+of threads, so 30% of one core shows there as about 4% on a processor with 8 threads.
+
+| The window is | 3D themes | Plain, High contrast, Light |
+| --- | --- | --- |
+| in front, sessions working | about 30%, drawn 30 times a second | 20 to 25% |
+| in front, nothing working | about 17 to 22% | 2% |
+| visible, but you work in another window | about 12% | less |
+| minimised | 2 to 3% | 2 to 3% |
+
+- A dozen open sessions add 10 to 15% of a core for reading their files, and on a busy computer the total went up to 70%.
+- The graphics card was 2 to 11% used at 1920 x 1040, in every theme. An integrated one will be used more; that is not measured.
+
+**On a laptop or an older computer:** choose the **Plain** theme and turn on **Settings > Pause animation when window loses
+focus**. If your system is set to show fewer animations, the 3D themes move much more slowly.
+
 ## Start it
 
-**Windows:** download the zip for your computer (`x64` for most, `arm64` for Snapdragon laptops), unpack it anywhere,
-even on a USB stick, and open `Workflow Tree.exe`. There is no installer. Its settings stay in the folder
+**Windows:** download the zip from the [latest release](https://github.com/Ramanul/workflow-tree/releases/latest), unpack it
+anywhere, even on a USB stick, and open `Workflow Tree.exe`. There is no installer. Its settings stay in the folder
 `WorkflowTree-data` next to the program, so deleting the folder removes everything.
 
 The app is not signed yet, so Windows may warn you the first time. If you downloaded it from this page, choose *More info*,
 then *Run anyway*. The program file is Electron's official one, unchanged, which is why it has Electron's icon in the
 folder. If Smart App Control blocks it on your computer, leave that protection on and start the app from source instead.
+
+Then:
+
+1. Open Claude Code and send it a message, as you always do. The session appears in the tree in a few seconds.
+2. No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
+3. Pick a theme and a language in the top bar. **How to read it** explains the drawing.
 
 **From source, on any system with [Node.js](https://nodejs.org) 22.12 or newer:**
 
@@ -30,38 +82,33 @@ npm install
 npm start
 ```
 
-**Fast browser CLI (zero Electron, starts on `127.0.0.1`):**
+## Settings
 
-```
-node bin/workflow-tree.js
-node bin/workflow-tree.js --demo --no-open   # live terminal ticker
-```
+Press **Settings** in the top bar. Everything stays on your computer.
 
-For OBS Studio Browser Source, open `/obs` (or `/obs?compact=1` for a small floating capsule) and press `K` to cycle background chroma (`transparent` / `#000000` / `#00ff00`).
+| Setting | What it does | At first |
+| --- | --- | --- |
+| Estimated cost, budget threshold | the price of the work at public API prices; warns at 80% and 100% of your limit. Models it does not know say *cost unknown* | on, no limit |
+| Multi-agent alerts | marks two sessions editing the same file, and a repeated Edit > Test failure | on |
+| Git diff summary | in an opened card: the names of changed files and how many lines, read with `git diff`, never their contents | on |
+| Other AI agents (OTLP) | see below | off |
+| Sound, screen notifications | tell you when it is your turn | off |
+| Count in window title | `(2) Workflow Tree` while two sessions wait for you | on |
+| Turn history, keep after closing | the last 50 turns of a session; kept after closing only if you ask | on, off |
+| Narrow sidebar | one thin column, to stand next to your editor | off |
+| Pause animation when window loses focus | no movement while you work in another window | off |
 
-- **Multi-agent OTLP receiver (opt-in, off by default)** on `127.0.0.1:4318` (`/v1/traces` and `/v1/logs`). Enable in **Settings** (desktop) or pass `--otlp` / `--otlp=<port>` to the CLI to watch Codex, Cursor, OpenCode or any OpenTelemetry agent alongside Claude Code. Strict attribute allowlist: prompts, completions and exception text are dropped on arrival.
-- **Read-only Git diff summary** & **Open folder** button inside the selected session card (desktop only; hidden on phone/LAN; sensitive file names redacted).
-- **Drag-and-drop local `.jsonl`** — drop any session file onto the window or the static web demo (`npm run build:web` builds `docs/demo/` for GitHub Pages) to inspect it locally with zero upload.
-- **Custom themes:** see [THEMES.md](THEMES.md).
+## Other ways to use it
 
-No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
-
-## Settings & v1.1 features
-
-Press **Settings** in the top bar to toggle each feature locally:
-
-- **Estimated cost (API equivalent)** & optional **budget threshold** (offline price table; unknown models stay marked *cost unknown*, local models show `$0.00`).
-- **Multi-agent health alerts** for file collisions (hashed locally without exposing full paths) and repeated Edit -> Test failure loops.
-- **Subtle sound**, **screen notifications** (opt-in) and **title bar count** when a session waits for you.
-- **Turn history (last 50 turns)** with optional persistence after closing (off by default) and **Copy / Save `.md` summary** (metadata only, sensitive file names redacted).
-- **Narrow sidebar mode**, **Light theme**, **3D effects in OBS** and **pause animation on blur** (by default drops to 0 FPS only when hidden so dual-monitor setups stay alive).
-
-| System | State |
-| --- | --- |
-| Windows x64 | tested |
-| Windows ARM | built, not tested on a real ARM computer yet |
-| Linux, macOS | can be built with `npm run pack` on that system, not tested yet |
-| Android, iPhone, iPad | through **On your phone**, see below, not tried on a real phone yet |
+- **In the browser, without Electron:** `node bin/workflow-tree.js` opens the same page at `127.0.0.1`, for this computer only.
+  `--no-open` keeps a live line in the terminal instead.
+- **In a stream or recording (OBS):** add `/obs` as a Browser Source, or `/obs?compact=1` for a small box. The key `K` changes
+  the background.
+- **A session file from somewhere else:** drop a `.jsonl` file on the window. It is read there and sent nowhere.
+- **Other AI agents:** with the OTLP setting (or `--otlp`), the app listens on `127.0.0.1:4318` for programs that report through
+  OpenTelemetry and are set to send there. Prompts, answers and error texts are thrown away on arrival. It is tested with
+  made-up messages, not yet with each real program.
+- **Your own colours:** see [THEMES.md](THEMES.md).
 
 ## On your phone
 
@@ -73,7 +120,8 @@ your own network, so use it at home and not on public Wi-Fi.
 
 ## What it reads
 
-- It reads the session files Claude Code already keeps on your computer (`~/.claude`). It changes nothing.
+- It reads the session files Claude Code already keeps on your computer (`~/.claude`), and asks `git` for the changed files of
+  the session you opened. It changes nothing in them.
 - It sends nothing to the internet: no account, no statistics, no update check.
 - It never shows your messages or the contents of your files: only the kind of work, the name of a file or program, the
   time and the result.
@@ -84,28 +132,36 @@ is updated; the app then says how many it could not read. Built and checked with
 
 ## Themes
 
-Deep sea, Light of Ra, Alien mind, Hologram, Beyond, Plain, High contrast and Light. The first five are drawn live by the
-graphics card. Colours keep their meaning in all of them: blue works, green worked, yellow waits, red is an error.
-
-| | |
-| --- | --- |
-| ![Light](docs/lumina.png) | ![Settings](docs/settings.png) |
+Deep sea, Light of Ra, Alien mind, Hologram and Beyond are drawn live by the graphics card. Plain, High contrast and Light are
+simple drawings.
 
 | | |
 | --- | --- |
 | ![Light of Ra](docs/light-of-ra.png) | ![Alien mind](docs/alien-mind.png) |
 | ![Hologram](docs/hologram.png) | ![Beyond](docs/beyond.png) |
+| ![Light](docs/lumina.png) | ![Settings](docs/settings.png) |
+
+## Where it runs
+
+| System | State |
+| --- | --- |
+| Windows 11 x64 | tested |
+| Windows 10 x64 | should work (Electron supports it), not tested |
+| Windows ARM | can be built, not tested on a real ARM computer |
+| Linux, macOS | can be built with `npm run pack` on that system, not tested yet |
+| Android, iPhone, iPad | through **On your phone**, not tried on a real phone yet |
 
 ## Known limits
 
-- Only Claude Code for now.
+- It is made for Claude Code. Other agents show only if they report through OpenTelemetry, and with fewer details.
 - A command open for more than two minutes may be working or waiting for your approval. The files do not say which, so
   the app says both.
 - Sessions from the last 24 hours are shown, at most 40; open ones are never left out.
 
 ## For developers
 
-`npm test` runs the tests. `core/` reads and understands the files, `ui/` draws. `npm run pack` makes the portable copy.
+`npm test` runs the tests. `core/` reads and understands the files, `ui/` draws. `npm run pack` makes the portable copy, and
+`npm run build:web` the static example in `docs/demo/`. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Support
 

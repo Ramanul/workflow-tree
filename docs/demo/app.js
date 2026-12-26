@@ -55,7 +55,7 @@
   function applyModes() {
     document.body.classList.toggle('is-sidebar', !isObs && Boolean(prefs.sidebar));
     document.body.classList.toggle('is-obs-3d', isObs && Boolean(prefs.obs3d));
-    dirty = true;
+    wake();
   }
 
   // An error must never leave old data on screen looking alive: it is written on the page, with its text.
@@ -206,7 +206,7 @@
     for (let i = 0; i <= 7; i++) put('k' + i, stem[i + 1], !narrow && i % 2 === 0, size * k + 12);
     put('root', stem[0], false, size * k + 12);
     LEAVES.forEach((l, i) => { label('l' + l[1]).classList.toggle('hidden', narrow); if (!narrow) put('l' + l[1], twigs[i], false, 12 * k + 4); });
-    dirty = true;
+    wake();
   }
 
   const labels = new Map();
@@ -303,10 +303,11 @@
     setText($('scope'), one ? T('tree.one', { name: nameOf(one) }) : tot.working ? T('tree.working', { n: tot.working }) : tot.waiting ? T('tree.waiting') : T('tree.none'));
     $('all').classList.toggle('hidden', !one);
     drawCards(at); drawJournal(); renderObsHud(tot);
+    if (focus && prefs.showGitDiff && !document.hidden && !demo && !state.readOnly && WTLink.git) WTLink.git(focus);
     if (!lost) { processAlerts(state, now); saveHistorySnapshot(state); }
     const src = state.source;
     empty(!demo && expired ? 'expired' : !src.found ? 'missing' : src.error ? 'denied' : state.sessions.length ? '' : src.unreadable ? 'format' : 'none');
-    dirty = true;
+    wake();
   }
 
   function empty(why) {
@@ -375,19 +376,23 @@
     dot(stem[0], 'ok'); knots.forEach((k) => dot(stem[k.id + 1], k.state)); twigs.forEach((b, i) => dot(b, leaves[i].state));
   }
 
-  let drawn = 0;
+  // The next picture is asked for only when it is due. Between two pictures the window does nothing at all.
+  let drawn = 0, asked = 0, later = 0;
+  const next = () => { clearTimeout(later); later = 0; if (!asked) asked = requestAnimationFrame(frame); };
+  function wake() { dirty = true; next(); }
   function frame(t) {
-    requestAnimationFrame(frame);
-    if (document.hidden) return;
+    asked = 0;
+    if (document.hidden) return; // wake() comes when it is seen again
     if (isObs && !prefs.obs3d) return;
     if (!hasFocus && !isObs && prefs.pauseOnBlur && !dirty) return;
     const art = Art.on(), busy = Boolean(state && (state.totals.working || Flow.all().length));
     const minGap = !hasFocus && !isObs ? 140 : busy ? 31 : art ? 78 : 500;
-    if (!dirty && t - drawn < minGap) return;
+    if (!dirty && t - drawn < minGap) return next();
     const dt = Math.min(120, t - drawn); drawn = t; dirty = false;
     draw(t, dt, art);
     const bad = Boolean(Themes.current.art && Art.info().failed); // the plain drawing is already on screen; say why
     if (bad !== plain) { plain = bad; notice(); place(); }
+    if (!asked && !later) later = setTimeout(next, minGap - 14); // a little early: the screen gives the exact moment
   }
 
   // ---------- choices ----------
@@ -400,7 +405,7 @@
     setHtml($('keys'), [['run', '--run'], ['ok', '--ok'], ['warn', '--warn'], ['fail', '--fail'], ['none', '--faint']].map(([k, c]) => '<span style="--c:var(' + c + ')">' + esc(T('key.' + k)) + '</span>').join(''));
     phoneWords(); notice(); render(); place();
   }
-  function tab(id) { document.body.dataset.tab = id; for (const b of $('tabs').children) { const on = b.dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); } dirty = true; }
+  function tab(id) { document.body.dataset.tab = id; for (const b of $('tabs').children) { const on = b.dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); } wake(); }
   function pick(id) { focus = focus === id ? '' : id; render(); }
   function example(on) { demo = on ? WTDemo.create(Date.now()) : null; focus = ''; render(); place(); }
   function help() {
@@ -534,9 +539,9 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  addEventListener('focus', () => { hasFocus = true; dirty = true; });
+  addEventListener('focus', () => { hasFocus = true; wake(); });
   addEventListener('blur', () => { hasFocus = false; });
-  addEventListener('visibilitychange', () => { if (!document.hidden) { dirty = true; } });
+  addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   addEventListener('keydown', (e) => {
     if (isObs && (e.key === 'k' || e.key === 'K')) {
       chromaIdx = (chromaIdx + 1) % CHROMA.length;
@@ -553,5 +558,5 @@
   applyModes(); tab('sessions'); words();
   WTLink.onState((s) => { if (s.expired) { expired = true; render(); return; } if (!s.same) real = s; realAt = Date.now(); if (!demo) render(); });
   setInterval(() => { if (!document.hidden) render(); }, 1000);
-  requestAnimationFrame(frame);
+  next();
 }());

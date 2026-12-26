@@ -17,11 +17,11 @@ async function until(what, f, ms = 30000) {
   throw new Error('waited too long for: ' + what + (last ? ' (' + last.message + ')' : ''));
 }
 
-async function open(home) {
+async function open(home, more = []) {
   const data = path.join(home, 'data'), claude = path.join(home, '.claude');
   const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'roaming'), LOCALAPPDATA: path.join(home, 'local'), CLAUDE_CONFIG_DIR: claude };
   delete env.ELECTRON_RUN_AS_NODE;
-  const args = [...(packed ? [] : [root]), '--user-data-dir=' + data, '--remote-debugging-port=0', '--share-host=127.0.0.1', '--disable-features=CalculateNativeWinOcclusion', ...(process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [])];
+  const args = [...(packed ? [] : [root]), '--user-data-dir=' + data, '--remote-debugging-port=0', '--share-host=127.0.0.1', '--disable-features=CalculateNativeWinOcclusion', ...more, ...(process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [])];
   const child = spawn(packed || electron(), args, { env, stdio: 'ignore', detached: process.platform !== 'win32' });
   const gone = new Promise((r) => child.once('exit', r)), problems = [];
   const close = async () => {
@@ -45,7 +45,7 @@ async function open(home) {
       if (m.error || m.result.exceptionDetails) throw new Error(code + ' -> ' + (m.error ? m.error.message : m.result.exceptionDetails.exception?.description));
       return m.result.result.value;
     };
-    return { js, problems, data, close: async () => { ws.close(); await close(); }, see: (what, code) => until(what, () => js(code), 10000) };
+    return { js, send, problems, data, close: async () => { ws.close(); await close(); }, see: (what, code) => until(what, () => js(code), 10000) };
   } catch (e) { await close(); throw e; }
 }
 
@@ -60,14 +60,24 @@ test('every control of the window does what it says', { skip, timeout: 90000 }, 
     const { js, see } = w, click = (q) => js(`document.querySelector(${JSON.stringify(q)}).click()`), text = (q) => js(`document.querySelector(${JSON.stringify(q)}).textContent`);
     await see('the made-up session', `document.querySelectorAll('#cards [data-run-id]').length === 1`);
 
+    // Whatever the width of the window, every button of the top bar stays inside it
+    const cut = []; await click('#demo'); await see('the example, which has the longest words', `document.querySelector('#badge').textContent.length > 10`);
+    for (const lang of ['en', 'ro']) for (const width of [320, 480, 700, 860, 1000, 1093, 1161, 1200, 1240, 1280, 1304, 1366, 1500, 1920]) {
+      await click(`[data-lang=${lang}]`); await w.send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      const right = await js(`Math.max(...[...document.querySelectorAll('.titlebar > *, .titlebar button')].map((e) => e.getBoundingClientRect().right))`);
+      if (right > width + 1) cut.push(lang + ' ' + width + ' -> ' + Math.round(right));
+    }
+    await w.send('Emulation.clearDeviceMetricsOverride'); assert.deepEqual(cut, []); await click('#demo');
+
     await click('[data-lang=ro]'); const ro = await text('#help-btn');
     await click('[data-lang=en]'); assert.notEqual(await text('#help-btn'), ro);
 
     const themes = await js(`[...document.getElementById('theme').options].map((o) => o.value)`);
     assert.ok(themes.length >= 8);
+    const noCard = await js(`WTArt.info().reason.startsWith('no ')`); // a test machine in the cloud has no graphics card
     for (const t of themes) {
       await js(`{ const s = document.getElementById('theme'); s.value = ${JSON.stringify(t)}; s.dispatchEvent(new Event('change')); }`);
-      assert.equal(await js('WTSkins.current.id'), t); assert.equal(await text('#note'), '', 'theme ' + t);
+      assert.equal(await js('WTSkins.current.id'), t); if (!noCard) assert.equal(await text('#note'), '', 'theme ' + t);
     }
 
     await click('#settings-btn'); assert.equal(await js(`document.getElementById('settings').open`), true);
@@ -103,5 +113,20 @@ test('every control of the window does what it says', { skip, timeout: 90000 }, 
     assert.notEqual(new URL(second).hash, link.hash, 'a new key every time');
 
     assert.deepEqual(w.problems, []); assert.equal(fs.existsSync(path.join(w.data, 'errors.log')), false);
+  } finally { if (w) await w.close(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); }
+});
+
+test('without a graphics card it draws the plain tree, and with nothing to do it rests', { skip, timeout: 60000 }, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-nocard-'));
+  fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
+  let w;
+  try {
+    w = await open(home, ['--disable-gpu']);
+    await w.see('the plain drawing', `WTArt.info().failed`);
+    await w.see('the reason in words', `document.querySelector('#note').textContent === WTText.T('theme.fallback')`);
+    await w.js(`{ const s = document.getElementById('theme'); s.value = 'simplu'; s.dispatchEvent(new Event('change')); }`);
+    const asked = await w.js(`new Promise((done) => { const own = requestAnimationFrame; let n = 0; window.requestAnimationFrame = (f) => { n++; return own(f); }; setTimeout(() => { window.requestAnimationFrame = own; done(n); }, 2000); })`);
+    assert.ok(asked > 0 && asked <= 30, 'pictures asked for in 2 seconds of rest: ' + asked);
+    assert.deepEqual(w.problems, []);
   } finally { if (w) await w.close(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); }
 });

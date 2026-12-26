@@ -5,8 +5,12 @@ const { execFile } = require('child_process');
 const { isSensitiveName } = require('./parse');
 
 const CACHE_MS = 5000;
+const SHARE = 20; // on a big project git needs longer, so it is asked less often: at most 1/20 of the time
 const MAX_FILES = 10;
 const cache = new Map();
+// Truly read-only: without autoRefreshIndex=false, `git diff` rewrites .git/index, and stopping it half way can leave a
+// lock file behind. No diff or text program from the project's git settings is started either.
+const ARGS = ['--no-optional-locks', '-c', 'diff.autoRefreshIndex=false', '-c', 'core.fsmonitor=false', 'diff', '--stat', '--no-color', '--no-ext-diff', '--no-textconv'];
 
 function baseName(p) {
   return String(p || '').split(/[\\/]/).filter(Boolean).pop() || '';
@@ -34,15 +38,17 @@ function readGitStat(cwd, now = Date.now()) {
   const dir = String(cwd || '').trim();
   if (!dir) return Promise.resolve(null);
   const hit = cache.get(dir);
-  if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.val);
-  return new Promise((resolve) => {
-    execFile('git', ['-C', dir, 'diff', '--stat', '--no-color'], { windowsHide: true, timeout: 1500, maxBuffer: 65536 }, (err, out) => {
-      const val = err ? null : parseGitDiffStat(out);
-      cache.set(dir, { at: now, val });
-      if (cache.size > 40) cache.delete(cache.keys().next().value);
-      resolve(val);
+  if (hit && (hit.busy || now - hit.at < hit.keep)) return hit.val; // several sessions in one folder share one answer
+  const t0 = performance.now(), mine = { at: now, keep: CACHE_MS, busy: true, val: null };
+  mine.val = new Promise((resolve) => {
+    execFile('git', ['-C', dir, ...ARGS], { windowsHide: true, timeout: 1500, maxBuffer: 65536 }, (err, out) => {
+      mine.busy = false; mine.keep = Math.max(CACHE_MS, (performance.now() - t0) * SHARE);
+      resolve(err ? null : parseGitDiffStat(out));
     });
   });
+  cache.delete(dir); cache.set(dir, mine);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+  return mine.val;
 }
 
 module.exports = { parseGitDiffStat, readGitStat, CACHE_MS, MAX_FILES };

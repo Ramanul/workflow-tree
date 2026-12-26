@@ -82,7 +82,7 @@ async function main() {
     finally { reading = false; }
   }
 
-  const server = new LocalServer({ state: () => latest });
+  const server = new LocalServer({ state: () => latest, git: (id) => { if (source) source.wantGit(id); } });
   await refresh();
   const info = await server.start(opts.port);
   const pathSuffix = opts.obs ? 'obs' : '';

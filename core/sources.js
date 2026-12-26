@@ -6,16 +6,28 @@ const { OtlpReceiver } = require('./otlp');
 const { readGitStat } = require('./git-stat');
 const { build } = require('./state');
 
+const GIT_WISH_MS = 5000;
+
 class MultiSource {
   constructor(o = {}) {
     this.claude = o.claude || new ClaudeSource(o);
     this.otlp = o.otlp || new OtlpReceiver();
-    this.includeGit = o.includeGit !== false;
+    this.git = new Map(); // sessions whose changed files somebody is looking at right now, and until when
     this.cwdById = new Map();
   }
 
   cwdOf(sessionId) {
     return this.cwdById.get(String(sessionId || '')) || '';
+  }
+
+  // Git is asked only about a session that is open on screen. The page repeats the wish while it shows it.
+  wantGit(sessionId, now = Date.now()) {
+    const id = String(sessionId || '');
+    if (!/^[\w-]{1,40}$/.test(id)) return false;
+    const fresh = !(this.git.get(id) > now);
+    this.git.set(id, now + GIT_WISH_MS);
+    if (this.git.size > 20) this.git.delete(this.git.keys().next().value);
+    return fresh;
   }
 
   async read(now = Date.now()) {
@@ -47,14 +59,10 @@ class MultiSource {
     const otlpItems = this.otlp.server ? this.otlp.items(now) : [];
     const allItems = items.concat(otlpItems);
 
-    if (this.includeGit) {
-      await Promise.all(items.map(async (it) => {
-        const cwd = this.cwdById.get(it.id);
-        if (cwd && it.reg && it.reg.alive !== false) {
-          it.gitStat = await readGitStat(cwd, now);
-        }
-      }));
-    }
+    await Promise.all(items.map(async (it) => {
+      const cwd = this.git.get(it.id) > now && this.cwdById.get(it.id);
+      if (cwd && it.reg && it.reg.alive !== false) it.gitStat = await readGitStat(cwd, now);
+    }));
 
     const agents = ['claude-code'];
     for (const it of otlpItems) {

@@ -4,6 +4,7 @@
 window.WTRunLinks = { runKey: (id) => String(id == null ? '' : id) }; // flow-colors.js asks for it
 window.WTLink = window.wt || (/^http/.test(location.protocol) ? {
   kind: 'remote',
+  git(sid) { this.gitFor = sid; },
   onState(cb) {
     // The key stands after the # of the link. It stays there, so "open in browser" and reload keep working.
     let timer = 0, busy = false;
@@ -13,7 +14,8 @@ window.WTLink = window.wt || (/^http/.test(location.protocol) ? {
       busy = true; clearTimeout(timer); let next = 1500;
       try {
         const headers = hasKey ? { 'X-Key': location.hash.slice(1) } : {};
-        const r = await fetch('state', { cache: 'no-store', headers, signal: AbortSignal.timeout(6000) });
+        const q = this.gitFor ? '?git=' + encodeURIComponent(this.gitFor) : ''; this.gitFor = '';
+        const r = await fetch('state' + q, { cache: 'no-store', headers, signal: AbortSignal.timeout(6000) });
         if (r.status === 404) return; // a plain web page, without the app behind it
         if (r.status === 403 && hasKey) return cb({ expired: true }); // a link from an earlier start; asking again cannot help
         if (r.ok) cb(await r.json()); else next = 5000;

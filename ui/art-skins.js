@@ -255,6 +255,9 @@ void main(){int g=gl_VertexID/6,k=gl_VertexID%6;float cut=max(0.,-i3.z),ex=max(0
       cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block';
       gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
       if (!gl) return stop('no WebGL2');
+      // Without a graphics card (remote desktop, virtual machine, missing driver) the processor would have to paint every point.
+      const seen = gl.getExtension('WEBGL_debug_renderer_info'), card = String(gl.getParameter(seen ? seen.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      if (/basic render|swiftshader|llvmpipe|softpipe|software/i.test(card)) return stop('no graphics card: ' + card);
       P = {}; for (const [k, v] of Object.entries(api._src(themeId))) P[k] = prog(v[0], v[1]);
       vao('tub', tubes, 16, [4, 4, 4, 4], false); vao('nod', nods, 20, [4, 4, 4, 4, 4], true); vao('fx', fx, 12, [4, 4, 4], true); vaos.gol = { a: gl.createVertexArray() };
       const me = cv; cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (cv === me) stop('context lost'); });

@@ -1,0 +1,17 @@
+# Changes
+
+## 1.2.1
+
+- Uses less of the computer. With nothing to do, the Plain theme went from about 10% of one processor core to 2%, and a window
+  you are not working in from about 22% to 12%.
+- `git` is asked only about the session you opened. Before, it was started again and again for every open session.
+- Reading the changed files no longer updates git's own index file in your project.
+- Without a working graphics card the app now changes to the plain drawing by itself. Before, the 3D themes could keep two
+  processor cores busy.
+- The last button of the top bar no longer falls outside a window narrower than about 1310 points.
+- New descriptions: what each part of the screen does, what the computer needs and how much the app uses.
+
+## 1.2.0
+
+First public code: the tree, eight themes, sessions and history, cost estimate, alerts, phone page, browser and OBS modes,
+OpenTelemetry receiver, git summary.

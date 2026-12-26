@@ -54,6 +54,7 @@ ipcMain.handle('otlp', async (e, on) => {
   if (!on) { source.stopOtlp(); return { on: false, address: '' }; }
   try { const info = await source.otlp.start(); last = ''; look(); return info; } catch (err) { log(err); return { on: false, error: err.code || String(err.message) }; }
 });
+ipcMain.on('git', (e, sid) => { if (win && e.sender === win.webContents && source.wantGit(sid)) look(); });
 ipcMain.handle('open-folder', async (e, sid) => {
   if (!win || e.sender !== win.webContents) return false;
   const dir = source.cwdOf(sid);

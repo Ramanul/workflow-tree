@@ -122,6 +122,8 @@ class LocalServer {
     if (q.method !== 'GET' && q.method !== 'HEAD') return no(405, 'Read only');
     const rawPath = String(q.url || '/').split('?')[0];
     if (rawPath === '/state') {
+      const git = /[?&]git=([\w-]{1,40})(?:&|$)/.exec(String(q.url));
+      if (git && this.o.git) this.o.git(git[1]);
       const s = this.o.state ? this.o.state() : null;
       return s ? send(200, TYPE.json, JSON.stringify(sanitizeLocalState(s))) : no(503, 'Not ready');
     }

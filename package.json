@@ -1,7 +1,7 @@
 {
   "name": "workflow-tree",
   "productName": "Workflow Tree",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "See what your AI coding sessions are doing now. Local-first, read-only, Claude Code + OTLP.",
   "main": "main.js",
   "bin": {
