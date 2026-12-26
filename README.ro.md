@@ -6,7 +6,7 @@ Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără 
 
 ![Workflow Tree: demo de 8 secunde](docs/demo.gif)
 
-[npx workflow-tree (recomandat, 0 dependențe)](#cum-il-pornesti) · [Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [Read in English](README.md)
+[npx github:Ramanul/workflow-tree (recomandat, 0 dependențe)](#cum-il-pornesti) · [Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [Read in English](README.md)
 
 Când ai mai multe sesiuni Claude Code pornite în același timp, e greu de știut care lucrează, care a terminat și care te
 așteaptă. Workflow Tree citește fișierele pe care Claude Code le ține deja pe calculatorul tău (`~/.claude` sau
@@ -72,10 +72,10 @@ pierde focusul**. Dacă sistemul tău este setat să arate mai puține animații
 
 ## Cum îl pornești
 
-**Recomandat — CLI în browser (orice sistem cu [Node.js](https://nodejs.org) 20 sau mai nou, 0 dependențe, fără avertisment SmartScreen):**
+**Recomandat — CLI în browser (orice sistem cu [Node.js](https://nodejs.org) 20 sau mai nou și Git, 0 dependențe, fără avertisment SmartScreen):**
 
 ```
-npx workflow-tree
+npx github:Ramanul/workflow-tree
 ```
 
 Sau din cod: `node bin/workflow-tree.js` (deschide strict `127.0.0.1`; adaugă `--no-open` pentru linie live în terminal, sau `--dir=<cale>` pentru WSL/dosar personalizat).
@@ -87,7 +87,7 @@ oriunde, chiar și pe un stick USB, și deschide `Workflow Tree.exe`. Nu există
 Fișierul `.exe` nu este semnat încă, deci Windows SmartScreen te poate avertiza prima dată. Dacă ai descărcat arhiva de pe pagina aceasta, alege
 *Mai multe informații*, apoi *Executați oricum*. Fișierul programului este cel oficial de la Electron, neschimbat, de
 aceea are în dosar iconița Electron. Dacă Smart App Control îl blochează pe calculatorul tău, lasă protecția pornită și
-folosește `npx workflow-tree` sau pornește aplicația din cod.
+folosește `npx github:Ramanul/workflow-tree` sau pornește aplicația din cod.
 
 Apoi:
 

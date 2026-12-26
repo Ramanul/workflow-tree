@@ -6,7 +6,7 @@ Read-only · local-only · zero runtime dependencies (CLI) · no account · no t
 
 ![Workflow Tree: 8-second demo loop](docs/demo.gif)
 
-[npx workflow-tree (recommended, 0 deps)](#start-it) · [Windows zip (unsigned, verify below)](#trust) · [Citește în română](README.ro.md)
+[npx github:Ramanul/workflow-tree (recommended, 0 deps)](#start-it) · [Windows zip (unsigned, verify below)](#trust) · [Citește în română](README.ro.md)
 
 When several Claude Code sessions run at once, it is hard to know which one works, which one finished and which one is
 waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer (`~/.claude` or
@@ -68,10 +68,10 @@ focus**. If your system is set to show fewer animations, the 3D themes move much
 
 ## Start it
 
-**Recommended — CLI in your browser (any system with [Node.js](https://nodejs.org) 20 or newer, 0 runtime deps, no SmartScreen warning):**
+**Recommended — CLI in your browser (any system with [Node.js](https://nodejs.org) 20 or newer and Git, 0 runtime deps, no SmartScreen warning):**
 
 ```
-npx workflow-tree
+npx github:Ramanul/workflow-tree
 ```
 
 Or from source: `node bin/workflow-tree.js` (opens `127.0.0.1` only; add `--no-open` for a live terminal line, or `--dir=<path>` for WSL/custom logs).
@@ -82,7 +82,7 @@ anywhere, even on a USB stick, and open `Workflow Tree.exe`. There is no install
 
 The desktop `.exe` is not signed yet, so Windows SmartScreen may warn you the first time. If you downloaded it from this page, choose *More info*,
 then *Run anyway*. The program file is Electron's official one, unchanged, which is why it has Electron's icon in the
-folder. If Smart App Control blocks it on your computer, leave that protection on and use `npx workflow-tree` or run from source instead.
+folder. If Smart App Control blocks it on your computer, leave that protection on and use `npx github:Ramanul/workflow-tree` or run from source instead.
 
 Then:
 
