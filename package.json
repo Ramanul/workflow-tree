@@ -15,7 +15,11 @@
     "README.md",
     "README.ro.md",
     "THIRD-PARTY.md",
-    "THEMES.md"
+    "THEMES.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "PRIVACY.md",
+    "OBS.md"
   ],
   "keywords": [
     "ai",
@@ -43,6 +47,6 @@
     "electron": "45.8.2"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=20.0.0"
   }
 }

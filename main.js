@@ -55,6 +55,11 @@ ipcMain.handle('otlp', async (e, on) => {
   try { const info = await source.otlp.start(); last = ''; look(); return info; } catch (err) { log(err); return { on: false, error: err.code || String(err.message) }; }
 });
 ipcMain.on('git', (e, sid) => { if (win && e.sender === win.webContents && source.wantGit(sid)) look(); });
+ipcMain.handle('always-on-top', (e, on) => {
+  if (!win || e.sender !== win.webContents) return false;
+  win.setAlwaysOnTop(Boolean(on));
+  return win.isAlwaysOnTop();
+});
 ipcMain.handle('open-folder', async (e, sid) => {
   if (!win || e.sender !== win.webContents) return false;
   const dir = source.cwdOf(sid);

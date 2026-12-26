@@ -1,0 +1,56 @@
+name: Bug report
+description: Something didn't work as expected in Workflow Tree.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Privacy reminder:** never paste prompts, private code, API keys, or full personal file paths.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11 x64
+        - Windows 10 x64
+        - Windows ARM
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+        - WSL (inside Windows)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How are you running Workflow Tree?
+      options:
+        - Portable desktop app (.exe / Electron)
+        - CLI browser mode (node bin/workflow-tree.js)
+        - OBS overlay (/obs)
+        - Phone view (same Wi-Fi)
+        - From source (npm start)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Workflow Tree version, Node.js version (if CLI/source), and Claude Code version.
+      placeholder: "Workflow Tree 1.2.1 · Node 22.12 · Claude Code 2.1.355"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened & how to reproduce
+      description: Describe the expected behavior and what actually happened.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed any prompts, private code, secrets, and personal paths from this report.
+          required: true

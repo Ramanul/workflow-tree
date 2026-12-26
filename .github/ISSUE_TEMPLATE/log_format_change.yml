@@ -1,0 +1,43 @@
+name: Claude Code log format change
+description: Sessions stopped appearing or show as unreadable after a Claude Code update.
+labels: ["log-format"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claude Code's session log format is not an official public interface, so updates can break parsing.
+        **Privacy reminder:** never paste conversation text, tool inputs/outputs, file contents, or secrets — only anonymized key names/shapes if you share a sample.
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      placeholder: "e.g. 2.1.400"
+    validations:
+      required: true
+  - type: input
+    id: wt-version
+    attributes:
+      label: Workflow Tree version
+      placeholder: "e.g. 1.2.1"
+    validations:
+      required: true
+  - type: input
+    id: unreadable
+    attributes:
+      label: Unreadable count / symptom
+      description: How many sessions showed as unreadable or missing?
+      placeholder: "e.g. 3 unreadable sessions, or status stays stuck on unknown"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Anonymized details (optional)
+      description: Describe any renamed JSONL fields or new event types (keys/types only, zero real content).
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed all message text, file contents, secrets, and personal paths.
+          required: true

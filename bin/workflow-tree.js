@@ -10,8 +10,9 @@ const { fmtUsd } = require('../core/cost');
 const demoMod = require('../ui/demo');
 
 function parseArgs(argv) {
-  const out = { port: DEFAULT_PORT, open: true, demo: false, obs: false, budget: 0, otlp: false, otlpPort: DEFAULT_OTLP_PORT, help: false };
-  for (const a of argv) {
+  const out = { port: DEFAULT_PORT, open: true, demo: false, obs: false, budget: 0, otlp: false, otlpPort: DEFAULT_OTLP_PORT, dir: '', help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
     if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--no-open') out.open = false;
     else if (a === '--demo') out.demo = true;
@@ -20,6 +21,12 @@ function parseArgs(argv) {
     else if (a.startsWith('--otlp=')) {
       const n = Number(a.slice(7));
       if (Number.isInteger(n) && n >= 0 && n <= 65535) { out.otlp = true; out.otlpPort = n; }
+    } else if (a.startsWith('--dir=')) {
+      const d = a.slice(6).trim();
+      if (d) out.dir = d;
+    } else if (a === '--dir' && i + 1 < argv.length) {
+      const d = String(argv[i + 1] || '').trim();
+      if (d) { out.dir = d; i++; }
     } else if (a.startsWith('--port=')) {
       const n = Number(a.slice(7));
       if (Number.isInteger(n) && n >= 0 && n <= 65535) out.port = n;
@@ -55,7 +62,8 @@ async function main() {
   if (opts.help) {
     process.stdout.write([
       'Workflow Tree CLI (local, read-only, zero Electron)',
-      'Usage: workflow-tree [--port=<n>] [--no-open] [--demo] [--obs] [--budget=<usd>] [--otlp[=<port>]]',
+      'Usage: workflow-tree [--dir=<path>] [--port=<n>] [--no-open] [--demo] [--obs] [--budget=<usd>] [--otlp[=<port>]]',
+      'Tip (WSL / custom folder): pass --dir=<path> or set CLAUDE_CONFIG_DIR to your .claude folder.',
       '',
     ].join('\n'));
     return;
@@ -64,7 +72,7 @@ async function main() {
   let latest = null;
   let reading = false;
   const demo = opts.demo ? demoMod.create(Date.now()) : null;
-  const source = demo ? null : new MultiSource();
+  const source = demo ? null : new MultiSource(opts.dir ? { home: opts.dir } : undefined);
   let otlpInfo = null;
   if (source && opts.otlp) {
     otlpInfo = await source.otlp.start(opts.otlpPort);
@@ -107,7 +115,11 @@ async function main() {
   process.once('SIGTERM', shutdown);
 }
 
-main().catch((err) => {
-  process.stderr.write(String((err && err.message) || err) + '\n');
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    process.stderr.write(String((err && err.message) || err) + '\n');
+    process.exit(1);
+  });
+}
+
+module.exports = { parseArgs, tickerLine };

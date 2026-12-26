@@ -14,7 +14,7 @@
 
   const DEFAULT_PREFS = {
     showCost: true, budgetUsd: 0, showHealth: true, sound: false, notify: false,
-    titleBadge: true, keepHistory: true, persistHistory: false, sidebar: false, obs3d: false, pauseOnBlur: false,
+    titleBadge: true, keepHistory: true, persistHistory: false, sidebar: false, alwaysOnTop: false, obs3d: false, pauseOnBlur: false,
     showGitDiff: true, otlp: false,
   };
   function loadPrefs() {
@@ -52,9 +52,15 @@
     for (const [k, v] of Array.from(savedHistory.entries()).slice(-20)) obj[k] = v;
     store.set('history.v1', JSON.stringify(obj));
   }
+  let lastTop = null;
   function applyModes() {
     document.body.classList.toggle('is-sidebar', !isObs && Boolean(prefs.sidebar));
     document.body.classList.toggle('is-obs-3d', isObs && Boolean(prefs.obs3d));
+    const wantTop = Boolean(prefs.alwaysOnTop);
+    if (WTLink.alwaysOnTop && !isObs && wantTop !== lastTop) {
+      lastTop = wantTop;
+      Promise.resolve(WTLink.alwaysOnTop(wantTop)).catch(() => { lastTop = null; });
+    }
     wake();
   }
 
@@ -468,9 +474,10 @@
     const budget = '<div class="set-row"><label for="set-budgetUsd"><b>' + esc(T('set.budgetUsd')) + '</b><small>' + esc(T('set.budgetUsd.p')) + '</small></label><input id="set-budgetUsd" type="number" min="0" step="0.5" data-pref-num="budgetUsd" value="' + esc(prefs.budgetUsd || 0) + '"></div>';
     const perm = Notify && prefs.notify && Notify.notifPermission() === 'denied' ? '<p class="err">' + esc(T('notify.denied')) + '</p>' : '';
     const otlpRow = WTLink.otlp ? check('otlp') + (otlpAddr ? '<code class="set-code">' + esc(otlpAddr) + '</code>' : '') : '';
+    const topRow = WTLink.alwaysOnTop ? check('alwaysOnTop') : '';
     $('settings').innerHTML = '<h2>' + esc(T('set.title')) + '</h2><p>' + esc(T('set.intro')) + '</p><div class="settings-list">'
       + check('showCost') + budget + check('showHealth') + check('showGitDiff') + otlpRow + check('sound') + check('notify') + perm
-      + check('titleBadge') + check('keepHistory') + check('persistHistory') + check('sidebar') + check('obs3d') + check('pauseOnBlur')
+      + check('titleBadge') + check('keepHistory') + check('persistHistory') + check('sidebar') + topRow + check('obs3d') + check('pauseOnBlur')
       + '</div><form method="dialog"><button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
   }
   $('settings-btn').onclick = () => { settingsBox(); $('settings').showModal(); };

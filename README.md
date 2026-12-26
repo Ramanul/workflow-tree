@@ -81,7 +81,7 @@ Then:
 2. No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
 3. Pick a theme and a language in the top bar. **How to read it** explains the drawing.
 
-**From source, on any system with [Node.js](https://nodejs.org) 22.12 or newer:**
+**From source, on any system with [Node.js](https://nodejs.org) 20 or newer:**
 
 ```
 npm install
@@ -102,14 +102,16 @@ Press **Settings** in the top bar. Everything stays on your computer.
 | Count in window title | `(2) Workflow Tree` while two sessions wait for you | on |
 | Turn history, keep after closing | the last 50 turns of a session; kept after closing only if you ask | on, off |
 | Narrow sidebar | one thin column, to stand next to your editor | off |
+| Always on top | keeps the desktop window above other apps (handy with the narrow sidebar and Plain theme) | off |
 | Pause animation when window loses focus | no movement while you work in another window | off |
 
 ## Other ways to use it
 
 - **In the browser, without Electron:** `node bin/workflow-tree.js` opens the same page at `127.0.0.1`, for this computer only.
-  `--no-open` keeps a live line in the terminal instead.
+  `--no-open` keeps a live line in the terminal instead. Use `--dir=<path>` (or `CLAUDE_CONFIG_DIR`) if your logs live in
+  a custom folder or inside WSL (for example `\\wsl$\Ubuntu\home\<user>\.claude` on Windows).
 - **In a stream or recording (OBS):** add `/obs` as a Browser Source, or `/obs?compact=1` for a small box. The key `K` changes
-  the background.
+  the background. Setup guide: [OBS.md](OBS.md).
 - **A session file from somewhere else:** drop a `.jsonl` file on the window. It is read there and sent nowhere.
 - **Other AI agents:** with the OTLP setting (or `--otlp`), the app listens on `127.0.0.1:4318` for programs that report through
   OpenTelemetry and are set to send there. Prompts, answers and error texts are thrown away on arrival. It is tested with

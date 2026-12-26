@@ -84,7 +84,7 @@ Apoi:
 2. Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Este mereu marcat ca având date inventate.
 3. Alege o temă și o limbă din bara de sus. **Cum se citește** explică desenul.
 
-**Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 22.12 sau mai nou:**
+**Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 20 sau mai nou:**
 
 ```
 npm install
@@ -105,14 +105,16 @@ Apasă **Setări** în bara de sus. Totul rămâne pe calculatorul tău.
 | Număr în titlul ferestrei | `(2) Workflow Tree` cât timp te așteaptă două sesiuni | pornit |
 | Istoric ture, păstrează după închidere | ultimele 50 de ture ale unei sesiuni; păstrate după închidere doar dacă ceri tu | pornit, oprit |
 | Bară laterală îngustă | o singură coloană subțire, ca să stea lângă editor | oprit |
+| Mereu deasupra | ține fereastra peste celelalte aplicații (util cu bara laterală îngustă și tema Simplu) | oprit |
 | Oprește animația când fereastra pierde focusul | fără mișcare cât timp lucrezi în altă fereastră | oprit |
 
 ## Alte feluri de a-l folosi
 
 - **În browser, fără Electron:** `node bin/workflow-tree.js` deschide aceeași pagină pe `127.0.0.1`, doar pentru acest
-  calculator. `--no-open` ține în schimb o linie live în terminal.
+  calculator. `--no-open` ține în schimb o linie live în terminal. Folosește `--dir=<cale>` (sau `CLAUDE_CONFIG_DIR`) dacă
+  fișierele stau în alt dosar sau în WSL (de ex. `\\wsl$\Ubuntu\home\<user>\.claude` pe Windows).
 - **Într-un stream sau o înregistrare (OBS):** adaugă `/obs` ca Browser Source, sau `/obs?compact=1` pentru o casetă mică.
-  Tasta `K` schimbă fundalul.
+  Tasta `K` schimbă fundalul. Ghid complet: [OBS.md](OBS.md).
 - **Un fișier de sesiune din altă parte:** trage un fișier `.jsonl` peste fereastră. Este citit acolo și nu este trimis
   nicăieri.
 - **Alți agenți AI:** cu setarea OTLP (sau `--otlp`), aplicația ascultă pe `127.0.0.1:4318` programele care raportează
