@@ -15,7 +15,7 @@
   const DEFAULT_PREFS = {
     showCost: true, budgetUsd: 0, showHealth: true, sound: false, notify: false,
     titleBadge: true, keepHistory: true, persistHistory: false, sidebar: false, alwaysOnTop: false, obs3d: false, pauseOnBlur: false,
-    showGitDiff: true, otlp: false,
+    showGitDiff: true, hideTitles: false, otlp: false,
   };
   function loadPrefs() {
     try {
@@ -29,6 +29,7 @@
   const ask = new URLSearchParams(location.search);
   const isObs = location.pathname === '/obs' || ask.get('obs') === '1' || ask.get('mode') === 'obs';
   const isObsCompact = isObs && (ask.get('compact') === '1' || ask.get('view') === 'compact');
+  const showObsTitles = ask.get('titles') === '1';
   if (ask.get('sidebar') === '1' || ask.get('layout') === 'sidebar') prefs.sidebar = true;
   if (isObs) { prefs.sound = false; document.documentElement.classList.add('is-obs'); document.body.classList.add('is-obs'); if (isObsCompact) document.body.classList.add('is-obs-compact'); }
   const CHROMA = ['none', 'black', 'green'];
@@ -72,7 +73,16 @@
   // ---------- words ----------
   const act = (kind, target) => (target && WTText.TEXT.en['do.' + kind + '.t'] ? T('do.' + kind + '.t', { x: target }) : T('do.' + kind));
   const count = (s) => (s.partial ? T('st.atleast') + ' ' : '') + T('st.count', { n: s.count });
-  const nameOf = (s) => s.title || s.project || T('untitled');
+  const maskTitles = () => Boolean(!demo && (prefs.hideTitles || (isObs && !showObsTitles) || (state && state.readOnly)));
+  const maskedNameOf = (s) => {
+    if (s.project) return s.project;
+    const idx = state && Array.isArray(state.sessions) ? state.sessions.indexOf(s) : -1;
+    return idx >= 0 ? T('session.n', { n: idx + 1 }) : T('untitled');
+  };
+  const nameOf = (s) => (maskTitles() ? maskedNameOf(s) : (s.title || s.project || T('untitled')));
+  const exportState = () => (!state || !maskTitles() ? state : Object.assign({}, state, {
+    sessions: Array.isArray(state.sessions) ? state.sessions.map((s) => Object.assign({}, s, { title: maskedNameOf(s) })) : [],
+  }));
 
   function sentence(s, now) {
     if (s.now) {
@@ -305,12 +315,19 @@
     healthEl.className = 'sb-pill' + (hasHealthIssue ? (colN > 0 ? ' pill-alert' : ' pill-warn') : ' hidden');
     if (hasHealthIssue) setText(healthEl, T('health.badge', { c: colN, l: h.loopCount || 0 }));
     $('panel-actions').classList.toggle('hidden', Boolean(state.readOnly || !state.sessions.length || !History));
+    const htBtn = $('hide-titles');
+    if (htBtn) {
+      htBtn.classList.toggle('hidden', Boolean(isObs || state.readOnly || demo));
+      htBtn.classList.toggle('active', Boolean(prefs.hideTitles));
+      htBtn.setAttribute('aria-pressed', String(Boolean(prefs.hideTitles)));
+      setText(htBtn, T(prefs.hideTitles ? 'btn.show.titles' : 'btn.hide.titles'));
+    }
     setText($('copy-md'), copyNote ? T(copyNote) : T('btn.copy.md'));
     setText($('scope'), one ? T('tree.one', { name: nameOf(one) }) : tot.working ? T('tree.working', { n: tot.working }) : tot.waiting ? T('tree.waiting') : T('tree.none'));
     $('all').classList.toggle('hidden', !one);
     drawCards(at); drawJournal(); renderObsHud(tot);
     if (focus && prefs.showGitDiff && !document.hidden && !demo && !state.readOnly && WTLink.git) WTLink.git(focus);
-    if (!lost) { processAlerts(state, now); saveHistorySnapshot(state); }
+    if (!lost) { processAlerts(exportState(), now); saveHistorySnapshot(state); }
     const src = state.source;
     empty(!demo && expired ? 'expired' : !src.found ? 'missing' : src.error ? 'denied' : state.sessions.length ? '' : src.unreadable ? 'format' : 'none');
     wake();
@@ -476,7 +493,7 @@
     const otlpRow = WTLink.otlp ? check('otlp') + (otlpAddr ? '<code class="set-code">' + esc(otlpAddr) + '</code>' : '') : '';
     const topRow = WTLink.alwaysOnTop ? check('alwaysOnTop') : '';
     $('settings').innerHTML = '<h2>' + esc(T('set.title')) + '</h2><p>' + esc(T('set.intro')) + '</p><div class="settings-list">'
-      + check('showCost') + budget + check('showHealth') + check('showGitDiff') + otlpRow + check('sound') + check('notify') + perm
+      + check('showCost') + budget + check('showHealth') + check('showGitDiff') + check('hideTitles') + otlpRow + check('sound') + check('notify') + perm
       + check('titleBadge') + check('keepHistory') + check('persistHistory') + check('sidebar') + topRow + check('obs3d') + check('pauseOnBlur')
       + '</div><form method="dialog"><button class="topo-btn">' + esc(T('btn.close')) + '</button></form>';
   }
@@ -530,16 +547,17 @@
     };
     reader.readAsText(file);
   });
+  if ($('hide-titles')) $('hide-titles').onclick = () => { prefs.hideTitles = !prefs.hideTitles; savePrefs(); render(); };
   $('copy-md').onclick = async () => {
     if (!History || !state) return;
-    const md = History.toMarkdown(state, { lang: WTText.lang, sessionId: focus });
+    const md = History.toMarkdown(exportState(), { lang: WTText.lang, sessionId: focus });
     try { await navigator.clipboard.writeText(md); copyNote = 'btn.copied'; } catch { copyNote = 'btn.copy.fail'; }
     clearTimeout(copyTimer); copyTimer = setTimeout(() => { copyNote = ''; render(); }, 2500);
     render();
   };
   $('save-md').onclick = () => {
     if (!History || !state) return;
-    const md = History.toMarkdown(state, { lang: WTText.lang, sessionId: focus });
+    const md = History.toMarkdown(exportState(), { lang: WTText.lang, sessionId: focus });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
     a.download = 'workflow-tree-summary.md';

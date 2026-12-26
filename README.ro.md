@@ -1,11 +1,12 @@
 # Workflow Tree
 
 **Vezi dintr-o privire care dintre sesiunile tale paralele Claude Code lucrează, care te așteaptă și care s-a blocat.**  
-Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără telemetrie · MIT
+Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără telemetrie · MIT  
+*Neoficial, neafiliat Anthropic. Testat cu Claude Code 2.1.355.*
 
 ![Workflow Tree: demo de 8 secunde](docs/demo.gif)
 
-[Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [CLI (fără Electron)](#alte-feluri-de-a-l-folosi) · [Read in English](README.md)
+[npx workflow-tree (recomandat, 0 dependențe)](#cum-il-pornesti) · [Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [Read in English](README.md)
 
 Când ai mai multe sesiuni Claude Code pornite în același timp, e greu de știut care lucrează, care a terminat și care te
 așteaptă. Workflow Tree citește fișierele pe care Claude Code le ține deja pe calculatorul tău (`~/.claude` sau
@@ -67,16 +68,26 @@ la numărul de fire, așa că 30% dintr-un nucleu apar acolo ca aproximativ 4% p
 **Pe un laptop sau un calculator mai vechi:** alege tema **Simplu** și pornește **Setări > Oprește animația când fereastra
 pierde focusul**. Dacă sistemul tău este setat să arate mai puține animații, temele 3D se mișcă mult mai încet.
 
+<a id="cum-il-pornesti"></a>
+
 ## Cum îl pornești
 
-**Windows:** descarcă arhiva zip din [ultima versiune](https://github.com/Ramanul/workflow-tree/releases/latest), dezarhiveaz-o
+**Recomandat — CLI în browser (orice sistem cu [Node.js](https://nodejs.org) 20 sau mai nou, 0 dependențe, fără avertisment SmartScreen):**
+
+```
+npx workflow-tree
+```
+
+Sau din cod: `node bin/workflow-tree.js` (deschide strict `127.0.0.1`; adaugă `--no-open` pentru linie live în terminal, sau `--dir=<cale>` pentru WSL/dosar personalizat).
+
+**Arhivă portabilă Windows (aplicație desktop opțională, nesemnată):** descarcă arhiva zip din [ultima versiune](https://github.com/Ramanul/workflow-tree/releases/latest), dezarhiveaz-o
 oriunde, chiar și pe un stick USB, și deschide `Workflow Tree.exe`. Nu există instalator. Setările stau în dosarul
 `WorkflowTree-data`, lângă program, așa că ștergerea dosarului scoate tot.
 
-Aplicația nu este semnată încă, deci Windows te poate avertiza prima dată. Dacă ai descărcat-o de pe pagina aceasta, alege
+Fișierul `.exe` nu este semnat încă, deci Windows SmartScreen te poate avertiza prima dată. Dacă ai descărcat arhiva de pe pagina aceasta, alege
 *Mai multe informații*, apoi *Executați oricum*. Fișierul programului este cel oficial de la Electron, neschimbat, de
 aceea are în dosar iconița Electron. Dacă Smart App Control îl blochează pe calculatorul tău, lasă protecția pornită și
-pornește aplicația din cod.
+folosește `npx workflow-tree` sau pornește aplicația din cod.
 
 Apoi:
 
@@ -84,7 +95,7 @@ Apoi:
 2. Nu ai Claude Code pe calculator? Apasă **Vezi un exemplu**. Este mereu marcat ca având date inventate.
 3. Alege o temă și o limbă din bara de sus. **Cum se citește** explică desenul.
 
-**Din cod, pe orice sistem cu [Node.js](https://nodejs.org) 20 sau mai nou:**
+**Aplicația desktop din cod:**
 
 ```
 npm install
@@ -100,6 +111,7 @@ Apasă **Setări** în bara de sus. Totul rămâne pe calculatorul tău.
 | Cost estimat, prag de buget | prețul muncii la tarifele publice API; avertizează la 80% și 100% din limita ta. Modelele necunoscute apar ca *cost necunoscut* | pornit, fără limită |
 | Alerte multi-agent | marchează două sesiuni care editează același fișier și o buclă repetată Edit > Test eșuat | pornit |
 | Rezumat git diff | în cardul deschis: numele fișierelor schimbate și câte linii, citite cu `git diff`, niciodată conținutul lor | pornit |
+| Ascunde titlurile sesiunilor | înlocuiește numele sesiunilor cu numele dosarului pentru capturi de ecran; pornit automat în `/obs` (fără `?titles=1`) și pe telefon | oprit |
 | Alți agenți AI (OTLP) | vezi mai jos | oprit |
 | Sunet, notificări pe ecran | te anunță când este rândul tău | oprit |
 | Număr în titlul ferestrei | `(2) Workflow Tree` cât timp te așteaptă două sesiuni | pornit |
@@ -114,22 +126,25 @@ Apasă **Setări** în bara de sus. Totul rămâne pe calculatorul tău.
   calculator. `--no-open` ține în schimb o linie live în terminal. Folosește `--dir=<cale>` (sau `CLAUDE_CONFIG_DIR`) dacă
   fișierele stau în alt dosar sau în WSL (de ex. `\\wsl$\Ubuntu\home\<user>\.claude` pe Windows).
 - **Într-un stream sau o înregistrare (OBS):** adaugă `/obs` ca Browser Source, sau `/obs?compact=1` pentru o casetă mică.
+  Titlurile sesiunilor sunt ascunse implicit pe `/obs` ca să nu apară fragmente de prompt pe stream (pune `?titles=1` dacă vrei să le arăți).
   Tasta `K` schimbă fundalul. Ghid complet: [OBS.md](OBS.md).
 - **Un fișier de sesiune din altă parte:** trage un fișier `.jsonl` peste fereastră. Este citit acolo și nu este trimis
   nicăieri.
-- **Alți agenți AI:** cu setarea OTLP (sau `--otlp`), aplicația ascultă pe `127.0.0.1:4318` programele care raportează
-  prin OpenTelemetry și sunt setate să trimită acolo. Prompturile, răspunsurile și textele de eroare sunt aruncate la
-  sosire. Este testat cu mesaje inventate, nu încă cu fiecare program real.
+- **Experimental — alți agenți AI prin OTLP local:** cu setarea OTLP (sau `--otlp`), aplicația ascultă pe `127.0.0.1:4318`
+  programele care raportează prin OpenTelemetry și sunt setate să trimită acolo. Prompturile, răspunsurile și textele de
+  eroare sunt aruncate la sosire. Testat doar cu mesaje sintetice, nu încă cu fiecare program real.
 - **Culorile tale:** vezi [THEMES.md](THEMES.md).
 
 ## Pe telefon
+
+*(Experimental — neîncercat încă pe un telefon fizic.)*
 
 Agenții AI rulează pe calculator, deci telefonul este o fereastră spre el. Apasă **Pe telefon**, pornește pagina și
 scanează codul. Se deschide în browserul telefonului, fără instalare. Telefonul și calculatorul trebuie să fie în aceeași
 rețea Wi-Fi.
 
-Este oprită până o pornești tu, telefonul doar privește, iar codul se schimbă de fiecare dată. Pagina circulă necriptat
-în rețeaua ta, deci folosește-o acasă, nu într-o rețea publică.
+Este oprită până o pornești tu, telefonul doar privește, titlurile sesiunilor sunt eliminate automat pe server, iar codul
+se schimbă de fiecare dată. Pagina circulă necriptat în rețeaua ta, deci folosește-o acasă, nu într-o rețea publică.
 
 <a id="incredere"></a>
 
@@ -185,7 +200,7 @@ Lumină sunt desene simple.
 | Windows 11 x64 | testat |
 | Windows 10 x64 | ar trebui să meargă (Electron îl suportă), netestat |
 | Windows ARM | se poate construi, netestat pe un calculator ARM adevărat |
-| Linux, macOS | se poate construi cu `npm run pack` pe acel sistem, netestat încă |
+| Linux, macOS | verificat prin CI; netestat încă local pe hardware fizic macOS/Linux |
 | Android, iPhone, iPad | prin **Pe telefon**, neîncercat încă pe un telefon adevărat |
 
 ## Limite cunoscute

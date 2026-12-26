@@ -1,11 +1,12 @@
 # Workflow Tree
 
 **See which of your parallel Claude Code sessions is working, waiting for you, or stuck, at a glance.**  
-Read-only · local-only · zero runtime dependencies (CLI) · no account · no telemetry · MIT
+Read-only · local-only · zero runtime dependencies (CLI) · no account · no telemetry · MIT  
+*Unofficial, not affiliated with Anthropic. Tested with Claude Code 2.1.355.*
 
 ![Workflow Tree: 8-second demo loop](docs/demo.gif)
 
-[Windows zip (unsigned, verify below)](#trust) · [CLI (no Electron)](#other-ways-to-use-it) · [Citește în română](README.ro.md)
+[npx workflow-tree (recommended, 0 deps)](#start-it) · [Windows zip (unsigned, verify below)](#trust) · [Citește în română](README.ro.md)
 
 When several Claude Code sessions run at once, it is hard to know which one works, which one finished and which one is
 waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer (`~/.claude` or
@@ -67,13 +68,21 @@ focus**. If your system is set to show fewer animations, the 3D themes move much
 
 ## Start it
 
-**Windows:** download the zip from the [latest release](https://github.com/Ramanul/workflow-tree/releases/latest), unpack it
+**Recommended — CLI in your browser (any system with [Node.js](https://nodejs.org) 20 or newer, 0 runtime deps, no SmartScreen warning):**
+
+```
+npx workflow-tree
+```
+
+Or from source: `node bin/workflow-tree.js` (opens `127.0.0.1` only; add `--no-open` for a live terminal line, or `--dir=<path>` for WSL/custom logs).
+
+**Windows portable zip (optional desktop app, unsigned):** download the zip from the [latest release](https://github.com/Ramanul/workflow-tree/releases/latest), unpack it
 anywhere, even on a USB stick, and open `Workflow Tree.exe`. There is no installer. Its settings stay in the folder
 `WorkflowTree-data` next to the program, so deleting the folder removes everything.
 
-The app is not signed yet, so Windows may warn you the first time. If you downloaded it from this page, choose *More info*,
+The desktop `.exe` is not signed yet, so Windows SmartScreen may warn you the first time. If you downloaded it from this page, choose *More info*,
 then *Run anyway*. The program file is Electron's official one, unchanged, which is why it has Electron's icon in the
-folder. If Smart App Control blocks it on your computer, leave that protection on and start the app from source instead.
+folder. If Smart App Control blocks it on your computer, leave that protection on and use `npx workflow-tree` or run from source instead.
 
 Then:
 
@@ -81,7 +90,7 @@ Then:
 2. No Claude Code on this computer? Press **See an example**. It is always marked as made-up data.
 3. Pick a theme and a language in the top bar. **How to read it** explains the drawing.
 
-**From source, on any system with [Node.js](https://nodejs.org) 20 or newer:**
+**Desktop app from source:**
 
 ```
 npm install
@@ -97,6 +106,7 @@ Press **Settings** in the top bar. Everything stays on your computer.
 | Estimated cost, budget threshold | the price of the work at public API prices; warns at 80% and 100% of your limit. Models it does not know say *cost unknown* | on, no limit |
 | Multi-agent alerts | marks two sessions editing the same file, and a repeated Edit > Test failure | on |
 | Git diff summary | in an opened card: the names of changed files and how many lines, read with `git diff`, never their contents | on |
+| Hide session titles | replaces session titles with the folder name for screenshots; always on by default in `/obs` (unless `?titles=1`) and on the phone view | off |
 | Other AI agents (OTLP) | see below | off |
 | Sound, screen notifications | tell you when it is your turn | off |
 | Count in window title | `(2) Workflow Tree` while two sessions wait for you | on |
@@ -110,21 +120,24 @@ Press **Settings** in the top bar. Everything stays on your computer.
 - **In the browser, without Electron:** `node bin/workflow-tree.js` opens the same page at `127.0.0.1`, for this computer only.
   `--no-open` keeps a live line in the terminal instead. Use `--dir=<path>` (or `CLAUDE_CONFIG_DIR`) if your logs live in
   a custom folder or inside WSL (for example `\\wsl$\Ubuntu\home\<user>\.claude` on Windows).
-- **In a stream or recording (OBS):** add `/obs` as a Browser Source, or `/obs?compact=1` for a small box. The key `K` changes
-  the background. Setup guide: [OBS.md](OBS.md).
+- **In a stream or recording (OBS):** add `/obs` as a Browser Source, or `/obs?compact=1` for a small box. Session titles
+  are hidden by default on `/obs` so prompt snippets never appear on stream (pass `?titles=1` to show them). The key `K`
+  changes the background. Setup guide: [OBS.md](OBS.md).
 - **A session file from somewhere else:** drop a `.jsonl` file on the window. It is read there and sent nowhere.
-- **Other AI agents:** with the OTLP setting (or `--otlp`), the app listens on `127.0.0.1:4318` for programs that report through
-  OpenTelemetry and are set to send there. Prompts, answers and error texts are thrown away on arrival. It is tested with
-  made-up messages, not yet with each real program.
+- **Experimental — other AI agents via local OTLP:** with the OTLP setting (or `--otlp`), the app listens on
+  `127.0.0.1:4318` for programs that report through OpenTelemetry and are set to send there. Prompts, answers and error
+  texts are thrown away on arrival. Tested with synthetic payloads only, not yet with each real agent.
 - **Your own colours:** see [THEMES.md](THEMES.md).
 
 ## On your phone
 
+*(Experimental — not yet tested on a physical phone.)*
+
 AI agents run on the computer, so the phone is a window to it. Press **On your phone**, turn it on and scan the code.
 The page opens in the phone's browser, with nothing to install. Phone and computer must be on the same Wi-Fi.
 
-It is off until you turn it on, it can only look, and the code changes every time. The page travels unencrypted inside
-your own network, so use it at home and not on public Wi-Fi.
+It is off until you turn it on, it can only look, session titles are stripped on the server automatically, and the code
+changes every time. The page travels unencrypted inside your own network, so use it at home and not on public Wi-Fi.
 
 <a id="trust"></a>
 
@@ -181,7 +194,7 @@ simple drawings.
 | Windows 11 x64 | tested |
 | Windows 10 x64 | should work (Electron supports it), not tested |
 | Windows ARM | can be built, not tested on a real ARM computer |
-| Linux, macOS | can be built with `npm run pack` on that system, not tested yet |
+| Linux, macOS | verified by CI; not yet tested locally on physical macOS/Linux hardware |
 | Android, iPhone, iPad | through **On your phone**, not tried on a real phone yet |
 
 ## Known limits

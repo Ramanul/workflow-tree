@@ -51,7 +51,7 @@ const forPhone = (state) => {
   const health = h ? { count: cols.length, collisions: [], loopCount: Number(h.loopCount) || 0, level: h.level || 'ok' } : undefined;
   const events = Array.isArray(state && state.events) ? state.events.map((e) => Object.assign({}, e, { target: redactFile(e.target) })) : [];
   const sessions = Array.isArray(state && state.sessions) ? state.sessions.map((s) => {
-    const out = Object.assign({}, s);
+    const out = Object.assign({}, s, { title: '' });
     delete out.gitStat;
     if (out.now && out.now.target) out.now = Object.assign({}, out.now, { target: redactFile(out.now.target) });
     if (out.loop && out.loop.target) out.loop = Object.assign({}, out.loop, { target: redactFile(out.loop.target) });

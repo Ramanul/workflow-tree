@@ -2,7 +2,7 @@
   "name": "workflow-tree",
   "productName": "Workflow Tree",
   "version": "1.2.1",
-  "description": "See what your AI coding sessions are doing now. Local-first, read-only, Claude Code + OTLP.",
+  "description": "Live attention map for Claude Code sessions — who's working, waiting for you, or stuck. Local-only, read-only, zero runtime deps.",
   "main": "main.js",
   "bin": {
     "workflow-tree": "./bin/workflow-tree.js"
@@ -22,13 +22,13 @@
     "OBS.md"
   ],
   "keywords": [
-    "ai",
     "claude-code",
-    "otlp",
+    "ai-agents",
+    "developer-tools",
     "observability",
     "obs",
     "local-first",
-    "webgl"
+    "otlp"
   ],
   "author": "Ramanul",
   "license": "MIT",

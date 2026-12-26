@@ -8,7 +8,7 @@ Workflow Tree runs entirely on your own computer.
 
 ## What the app reads locally
 
-- **Claude Code session logs** in `~/.claude` (or the folder set by `CLAUDE_CONFIG_DIR`), read-only. Prompt messages, assistant text, and file contents are never rendered in the UI, summary exports, or phone view — only work categories, sanitized file/program names, timestamps, token counts, and outcomes.
+- **Claude Code session logs** in `~/.claude` (or the folder set by `CLAUDE_CONFIG_DIR`), read-only. Prompt messages, assistant text, and file contents are never rendered in the UI, summary exports, or phone view — only work categories, sanitized file/program names, timestamps, token counts, and outcomes. Because Claude Code may store the beginning of a prompt as a session's display title, session titles are masked by default in `/obs` (unless `?titles=1` is passed), stripped server-side in **On your phone**, and can be hidden in the main window with **Hide titles**.
 - **Git diff stats** (optional, on by default): when you open a session card, the app queries `git` for changed file names and line counts only, without updating git's index file and without reading file contents.
 - **OpenTelemetry (OTLP)** (off by default): when enabled, listens on `127.0.0.1:4318`. Any prompt, completion, or error text attributes are discarded on arrival; only allowlisted metadata is kept in memory.
 - **Drag-and-drop `.jsonl` files:** parsed locally inside your browser/window; zero uploads.

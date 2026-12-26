@@ -10,6 +10,8 @@
   processor cores busy.
 - The last button of the top bar no longer falls outside a window narrower than about 1310 points.
 - New descriptions: what each part of the screen does, what the computer needs and how much the app uses.
+- Privacy: session titles (which Claude Code may populate with the start of a prompt) are now masked by default in `/obs` (opt back in with `?titles=1`), stripped server-side in **On your phone**, and toggleable via **Hide titles** in the main window and Settings.
+- Positioning & CI: clarified Claude Code focus (`npx workflow-tree` first, explicit disclaimer for Claude Code 2.1.355), and expanded CI matrix to Node 20, 22, 24, and 26.
 
 ## 1.2.0
 

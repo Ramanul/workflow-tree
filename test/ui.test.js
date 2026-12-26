@@ -84,3 +84,12 @@ test('the app opens no connection of its own and loads nothing from the internet
   }
   assert.ok(!/require\('(https?|net|dgram|tls)'\)/.test(['main.js', 'preload.js', 'core/claude.js', 'core/state.js', 'core/parse.js', 'core/cost.js', 'core/health.js', 'core/history.js', 'core/alerts.js'].map(read).join('\n')));
 });
+
+test('title masking defaults are wired in UI and documented for OBS', () => {
+  const app = read('ui/app.js');
+  for (const token of ['showObsTitles', 'maskTitles', 'hideTitles', 'exportState']) {
+    assert.ok(app.includes(token), 'missing ' + token);
+  }
+  assert.ok(read('ui/index.html').includes('id="hide-titles"'));
+  assert.ok(read('OBS.md').includes('?titles=1'));
+});
