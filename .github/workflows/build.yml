@@ -16,7 +16,7 @@ jobs:
         include:
           - { os: windows-latest, platform: win32, arch: 'x64,arm64' }
           - { os: ubuntu-latest, platform: linux, arch: 'x64,arm64' }
-          - { os: macos-latest, platform: darwin, arch: 'x64,arm64' }
+          - { os: macos-26-intel, platform: darwin, arch: 'x64,arm64' } # packs both kinds; Apple silicon machines are often not free
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
