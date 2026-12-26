@@ -1,13 +1,19 @@
 # Workflow Tree
 
-**See what your AI coding sessions are doing right now, as a living tree.** A free desktop app, open source, in English and
-Romanian ([citește în română](README.ro.md)).
+**See which of your parallel Claude Code sessions is working, waiting for you, or stuck, at a glance.**  
+Read-only · local-only · zero runtime dependencies (CLI) · no account · no telemetry · MIT
 
-![The tree in the Deep sea theme, with example data](docs/deep-sea.png)
+![Workflow Tree: 8-second demo loop](docs/demo.gif)
+
+[Windows zip (unsigned, verify below)](#trust) · [CLI (no Electron)](#other-ways-to-use-it) · [Citește în română](README.ro.md)
 
 When several Claude Code sessions run at once, it is hard to know which one works, which one finished and which one is
-waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer and shows the answer on one
-screen. It only looks: it cannot write to a session, stop it or approve anything.
+waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer (`~/.claude` or
+`CLAUDE_CONFIG_DIR`) and shows the answer on one screen. It only looks: it cannot write to a session, stop it or approve
+anything.
+
+*Disclosure: built by directing AI coding tools (mostly Claude Code) and testing every change locally. The full test
+suite, CI, and architecture are public in this repository.*
 
 You do not need to be a programmer to read it. Every step has a plain explanation: point at it.
 
@@ -118,17 +124,42 @@ The page opens in the phone's browser, with nothing to install. Phone and comput
 It is off until you turn it on, it can only look, and the code changes every time. The page travels unencrypted inside
 your own network, so use it at home and not on public Wi-Fi.
 
-## What it reads
+<a id="trust"></a>
 
-- It reads the session files Claude Code already keeps on your computer (`~/.claude`), and asks `git` for the changed files of
-  the session you opened. It changes nothing in them.
-- It sends nothing to the internet: no account, no statistics, no update check.
-- It never shows your messages or the contents of your files: only the kind of work, the name of a file or program, the
-  time and the result.
-- When something cannot be known, it says "not known" or "estimate" instead of guessing.
+## Trust & how to verify
+
+- **Read-only on disk:** reads Claude Code session files (`~/.claude` or `CLAUDE_CONFIG_DIR`) and asks `git` only for the
+  changed files of the session you opened, without touching git's index. Verified by `test/claude.test.js` (*"nothing on
+  the disk is changed by reading"*) and `test/git-stat.test.js` (*"reading the changes never writes in the project"*).
+- **No outbound network:** no account, no statistics, no update check. Verified by `test/window.test.js` (*"the app opens
+  no connection of its own and loads nothing from the internet"*).
+- **Strict loopback servers:** the CLI web UI (`core/local-server.js`) and opt-in OTLP receiver (`core/otlp.js`) bind
+  strictly to `127.0.0.1`, enforce strict `Host` validation, reject cross-site/`Origin` requests, and send zero CORS
+  headers. The optional phone view (`core/share.js`) is off by default, binds to one private address only, and uses a
+  fresh 128-bit random key in the URL fragment (`#...`).
+- **No prompt content:** never shows your messages or the contents of your files: only the kind of work, the name of a
+  file or program, the time and the result. When something cannot be known, it says "not known" or "estimate" instead of
+  guessing.
+- <a id="verify-your-download"></a>**Verify your download:** portable release builds include `SHA256SUMS.txt` and GitHub build
+  provenance attestations. You can verify any archive with:
+  ```
+  sha256sum -c SHA256SUMS.txt
+  gh attestation verify <archive-file> --repo Ramanul/workflow-tree
+  ```
+
+See also [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md).
 
 The format of those files is not an official interface. If Claude Code changes it, sessions may not show until the app
 is updated; the app then says how many it could not read. Built and checked with Claude Code 2.1.355.
+
+## How is this different?
+
+| Compared to | Difference |
+| --- | --- |
+| Usage monitors (e.g. token/cost CLIs) | Workflow Tree focuses on **live attention** ("who is waiting for me?") plus cross-session file-collision and repeated test-failure alerts. |
+| Session orchestrators / tmux wrappers | Workflow Tree is strictly **read-only**: it cannot send input, approve prompts, or kill a session — it cannot break your work. |
+| Hooks / statusLine scripts | Shows all parallel sessions at once in one calm screen (plus an optional `/obs` overlay), without modifying your Claude Code settings. |
+| Grafana + OpenTelemetry | Zero setup for Claude Code (reads `~/.claude` directly), zero external services; optional local OTLP receiver (`127.0.0.1:4318`) when you want other agents too. |
 
 ## Themes
 

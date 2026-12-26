@@ -1,5 +1,6 @@
 # Tests on three systems, then makes the portable copies. Runs on a version tag (v1.0.0) or by hand.
-# The copies are attached to the run; putting them in a release is done by a person, after trying them.
+# On a version tag, it also generates SHA256SUMS.txt, records build provenance attestations, and creates
+# a DRAFT release so a person can test and review it before clicking Publish.
 name: build
 on:
   push:
@@ -35,3 +36,40 @@ jobs:
             dist/*.zip
             dist/*.tar.gz
           if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: sha256sum *.zip *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: release-assets/*
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        working-directory: release-assets
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "Release $TAG_NAME already exists; skipping draft creation."
+            exit 0
+          fi
+          gh release create "$TAG_NAME" \
+            --draft \
+            --verify-tag \
+            --title "Workflow Tree $TAG_NAME" \
+            --generate-notes \
+            *.zip *.tar.gz SHA256SUMS.txt

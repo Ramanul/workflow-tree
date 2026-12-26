@@ -1,13 +1,19 @@
 # Workflow Tree
 
-**Vezi dintr-o privire ce fac acum sesiunile tale AI, ca un arbore viu.** Aplicație gratuită pentru calculator, cu cod deschis,
-în română și engleză ([read in English](README.md)).
+**Vezi dintr-o privire care dintre sesiunile tale paralele Claude Code lucrează, care te așteaptă și care s-a blocat.**  
+Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără telemetrie · MIT
 
-![Arborele în tema Adânc, cu date de exemplu](docs/adanc.png)
+![Workflow Tree: demo de 8 secunde](docs/demo.gif)
+
+[Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [CLI (fără Electron)](#alte-feluri-de-a-l-folosi) · [Read in English](README.md)
 
 Când ai mai multe sesiuni Claude Code pornite în același timp, e greu de știut care lucrează, care a terminat și care te
-așteaptă. Workflow Tree citește fișierele pe care Claude Code le ține deja pe calculatorul tău și îți arată răspunsul pe
-un singur ecran. Doar privește: nu poate scrie într-o sesiune, nu o poate opri și nu poate aproba nimic.
+așteaptă. Workflow Tree citește fișierele pe care Claude Code le ține deja pe calculatorul tău (`~/.claude` sau
+`CLAUDE_CONFIG_DIR`) și îți arată răspunsul pe un singur ecran. Doar privește: nu poate scrie într-o sesiune, nu o poate
+opri și nu poate aproba nimic.
+
+*Notă sinceră: aplicația este construită dirijând unelte AI (în principal Claude Code) și testând fiecare schimbare
+local. Toate testele, CI și arhitectura sunt publice în acest depozit.*
 
 Nu trebuie să știi programare ca să îl citești. Fiecare pas are o explicație simplă: pune cursorul pe el.
 
@@ -123,17 +129,41 @@ rețea Wi-Fi.
 Este oprită până o pornești tu, telefonul doar privește, iar codul se schimbă de fiecare dată. Pagina circulă necriptat
 în rețeaua ta, deci folosește-o acasă, nu într-o rețea publică.
 
-## Ce citește
+<a id="incredere"></a>
 
-- Citește fișierele de sesiune pe care Claude Code le ține deja pe calculator (`~/.claude`) și întreabă `git` doar pentru
-  sesiunea pe care ai deschis-o. Nu modifică nimic în ele și nu atinge fișierul index al lui `git`.
-- Nu trimite nimic pe internet: fără cont, fără statistici, fără căutare de actualizări.
-- Nu afișează mesajele tale și nici conținutul fișierelor: doar felul lucrului, numele fișierului sau al programului, ora
-  și rezultatul.
-- Când ceva nu se poate ști, scrie „nu se știe” sau „estimare”. Nu ghicește.
+## Încredere și cum verifici
+
+- **Doar citire pe disc:** citește fișierele de sesiune pe care Claude Code le ține deja pe calculator (`~/.claude` sau
+  `CLAUDE_CONFIG_DIR`) și întreabă `git` doar pentru sesiunea pe care ai deschis-o. Nu modifică nimic în ele și nu
+  atinge fișierul index al lui `git`. Verificat prin testele `test/claude.test.js` (*„nothing on the disk is changed by
+  reading”*) și `test/git-stat.test.js` (*„reading the changes never writes in the project”*).
+- **Fără trafic spre internet:** fără cont, fără statistici, fără căutare de actualizări. Verificat prin
+  `test/window.test.js` (*„the app opens no connection of its own and loads nothing from the internet”*).
+- **Servere strict locale:** interfața CLI (`core/local-server.js`) și receptorul opțional OTLP (`core/otlp.js`)
+  ascultă strict pe `127.0.0.1`, verifică strict `Host`, resping cererile `Origin`/cross-site și nu trimit antete CORS.
+  Pagina **Pe telefon** (`core/share.js`) este oprită implicit, ascultă pe o singură adresă privată și folosește o cheie
+  aleatoare de 128 biți pusă după `#` (nu se trimite la server).
+- **Fără conținutul conversațiilor:** nu afișează mesajele tale și nici conținutul fișierelor: doar felul lucrului,
+  numele fișierului sau al programului, ora și rezultatul. Când ceva nu se poate ști, scrie „nu se știe” sau „estimare”.
+- **Cum verifici arhiva descărcată:** versiunile publicate conțin `SHA256SUMS.txt` și atestări de proveniență GitHub:
+  ```
+  sha256sum -c SHA256SUMS.txt
+  gh attestation verify <fisier-arhiva> --repo Ramanul/workflow-tree
+  ```
+
+Vezi și [SECURITY.md](SECURITY.md) și [PRIVACY.md](PRIVACY.md).
 
 Formatul acestor fișiere nu este unul oficial. Dacă Claude Code îl schimbă, unele sesiuni pot să nu apară până la o
 versiune nouă; aplicația spune câte nu a putut citi. Făcut și verificat cu Claude Code 2.1.355.
+
+## Cu ce este diferit
+
+| Față de | Diferența |
+| --- | --- |
+| Monitoare de consum / cost | Workflow Tree pune accentul pe **atenția live** („cine mă așteaptă?”), coliziuni între două sesiuni pe același fișier și bucle repetate Edit > Test eșuat. |
+| Orchestratoare / wrapper-e tmux | Workflow Tree este strict **doar citire**: nu poate trimite comenzi, nu aprobă nimic și nu oprește sesiuni — nu îți poate strica munca. |
+| Scripturi de hooks / statusLine | Arată toate sesiunile paralele simultan pe un singur ecran (plus mod opțional `/obs`), fără să îți modifice setările Claude Code. |
+| Grafana + OpenTelemetry | Zero configurare pentru Claude Code (citește `~/.claude` direct), zero servicii externe; receptorul OTLP local (`127.0.0.1:4318`) rămâne opțional pentru alți agenți. |
 
 ## Teme
 
