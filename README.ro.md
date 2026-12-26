@@ -86,4 +86,9 @@ versiune nouă; aplicația spune câte nu a putut citi. Verificat cu Claude Code
   așa că aplicația le spune pe amândouă.
 - Apar sesiunile din ultimele 24 de ore, cel mult 40; cele deschise nu sunt lăsate niciodată pe dinafară.
 
+## Sprijin
+
+Gratuit, cu nimic blocat. Dacă îți economisește timp, îl poți sprijini aici: <https://ko-fi.com/ramanul>. Un raport despre ce nu merge
+ajută la fel de mult.
+
 Licență MIT, vezi [LICENSE](LICENSE). Proiect independent, nu este făcut sau susținut de Anthropic.

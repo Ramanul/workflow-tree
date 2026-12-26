@@ -107,5 +107,10 @@ graphics card. Colours keep their meaning in all of them: blue works, green work
 
 `npm test` runs the tests. `core/` reads and understands the files, `ui/` draws. `npm run pack` makes the portable copy.
 
+## Support
+
+Free, with nothing locked. If it saves you time, you can support it here: <https://ko-fi.com/ramanul>. A bug report helps just as
+much.
+
 MIT licence, see [LICENSE](LICENSE). Other people's software: [THIRD-PARTY.md](THIRD-PARTY.md). An independent project,
 not made or endorsed by Anthropic.
