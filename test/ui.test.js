@@ -77,6 +77,12 @@ test('the example always says it is an example, starts busy, finishes and starts
   assert.strictEqual(most, 2); assert.strictEqual(least, 0);
 });
 
+test('the online demo starts with the example, a page of the app asks the app', () => {
+  const vm = require('node:vm'), html = (...f) => fs.readFileSync(path.join(root, ...f, 'index.html'), 'utf8').match(/<html[^>]*>/)[0];
+  const kind = (tag) => { const window = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'ui', 'link.js'), 'utf8'), { window, location: { protocol: 'https:', hash: '' }, document: { documentElement: { hasAttribute: (n) => tag.includes(' ' + n) } } }); return window.WTLink.kind; };
+  assert.strictEqual(kind(html('docs', 'demo')), 'none');
+  assert.strictEqual(kind(html('ui')), 'remote');
+});
 test('the online demo is made from the present code', () => {
   const text = (...f) => fs.readFileSync(path.join(root, ...f), 'utf8').replace(/\r\n/g, '\n'), out = path.join(root, 'docs', 'demo');
   for (const f of fs.readdirSync(out).filter((n) => /\.(js|css)$/.test(n))) assert.equal(text('docs', 'demo', f) === text('ui', f), true, f + ': run npm run build:web');

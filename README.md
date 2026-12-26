@@ -4,7 +4,9 @@
 Read-only · local-only · zero runtime dependencies (CLI) · no account · no telemetry · MIT  
 *Unofficial, not affiliated with Anthropic. Tested with Claude Code 2.1.355.*
 
-![Workflow Tree: 8-second demo loop](docs/demo.gif)
+**[Try it in your browser, nothing to install](https://ramanul.github.io/workflow-tree/demo/)** · [The one-minute film and the guide](https://ramanul.github.io/workflow-tree/)
+
+[![Workflow Tree in use: a click on “Your turn” opens the session that waits](docs/film/loop.en.gif)](https://ramanul.github.io/workflow-tree/)
 
 [npx github:Ramanul/workflow-tree (recommended, 0 deps)](#start-it) · [Windows zip (unsigned, verify below)](#trust) · [Citește în română](README.ro.md)
 
@@ -37,6 +39,8 @@ Colours mean the same in every theme: **blue** works, **green** worked, **yellow
 **grey** was not used.
 
 It can also warn you when two sessions edit the same file, or when one keeps repeating the same failing test.
+
+Did you try it? [Two sentences about how it went](https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml) help more than a star.
 
 ## What your computer needs
 

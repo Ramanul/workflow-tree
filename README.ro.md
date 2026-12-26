@@ -4,7 +4,9 @@
 Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără telemetrie · MIT  
 *Neoficial, neafiliat Anthropic. Testat cu Claude Code 2.1.355.*
 
-![Workflow Tree: demo de 8 secunde](docs/demo.gif)
+**[Încearcă-l în browser, fără să instalezi nimic](https://ramanul.github.io/workflow-tree/demo/)** · [Filmul de un minut și ghidul](https://ramanul.github.io/workflow-tree/ro.html)
+
+[![Workflow Tree la lucru: un clic pe „Rândul tău” deschide sesiunea care te așteaptă](docs/film/loop.ro.gif)](https://ramanul.github.io/workflow-tree/ro.html)
 
 [npx github:Ramanul/workflow-tree (recomandat, 0 dependențe)](#cum-il-pornesti) · [Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [Read in English](README.md)
 
@@ -37,6 +39,8 @@ Culorile înseamnă același lucru în fiecare temă: **albastru** lucrează, **
 este o eroare, **gri** nu a fost folosit.
 
 Poate să te avertizeze și când două sesiuni editează același fișier, sau când una repetă mereu același test care pică.
+
+L-ai încercat? [Două rânduri despre cum a fost](https://github.com/Ramanul/workflow-tree/issues/new?template=feedback.yml) ajută mai mult decât o stea.
 
 ## Ce îi trebuie calculatorului
 

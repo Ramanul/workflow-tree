@@ -1,8 +1,9 @@
 'use strict';
 // Where the data comes from. In the desktop app: the preload bridge. On a phone or another computer: the small
-// read-only server of the app (core/share.js). Opened as a plain page: nothing, so only the example is offered.
+// read-only server of the app (core/share.js). Opened as a plain page, or as the online example (tools/build-web.mjs marks
+// it with data-example): nothing, so only the example is offered.
 window.WTRunLinks = { runKey: (id) => String(id == null ? '' : id) }; // flow-colors.js asks for it
-window.WTLink = window.wt || (/^http/.test(location.protocol) ? {
+window.WTLink = window.wt || (/^http/.test(location.protocol) && !document.documentElement.hasAttribute('data-example') ? {
   kind: 'remote',
   git(sid) { this.gitFor = sid; },
   onState(cb) {

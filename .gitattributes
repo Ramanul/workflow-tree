@@ -2,4 +2,8 @@
 *.ico binary
 *.png binary
 *.gif binary
+*.jpg binary
+*.webp binary
 *.mp4 binary
+# The film is for the website: whoever starts the app with npx does not have to download it.
+docs/film/** export-ignore

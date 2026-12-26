@@ -1,0 +1,39 @@
+name: How did it go?
+description: You tried Workflow Tree. Two sentences are enough, good or bad.
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The app sends no statistics, so this is the only way to know how it went. You may write in English or Romanian.
+        **This page is public:** please leave out prompts, private code, keys and personal file paths.
+  - type: textarea
+    id: used
+    attributes:
+      label: What did you use it for?
+      placeholder: "Three sessions on two projects; I wanted to see which one was waiting for me."
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing, unclear or annoying?
+    validations:
+      required: false
+  - type: dropdown
+    id: keep
+    attributes:
+      label: Will you open it again?
+      options:
+        - "Yes"
+        - Maybe
+        - "No"
+    validations:
+      required: false
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: "macOS on Apple Silicon, started with npx"
+    validations:
+      required: false

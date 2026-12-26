@@ -2,6 +2,8 @@
 
 ## 1.2.1
 
+- A page with a one-minute film, a numbered guide of the screen and an example you can try in the browser:
+  https://ramanul.github.io/workflow-tree/
 - Uses less of the computer. With nothing to do, the Plain theme went from about 10% of one processor core to 2%, and a window
   you are not working in from about 22% to 12%.
 - `git` is asked only about the session you opened. Before, it was started again and again for every open session.
