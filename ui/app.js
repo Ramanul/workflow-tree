@@ -283,11 +283,11 @@
   function render() {
     const now = Date.now(), lost = !demo && !localFileState && (expired || now - (realAt || startAt) > LOST_MS);
     state = localFileState ? localFileState : demo ? demo.read(now, WTText.lang) : real;
-    const badge = $('badge'), say = localFileState ? 'badge.file' : demo ? 'badge.demo' : lost ? 'badge.lost' : state ? 'badge.live' : 'badge.reading';
-    badge.className = 'topo-pill' + (demo || localFileState ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
+    const badge = $('badge'), say = WTText.origin({ file: localFileState, example: demo, lost, state });
+    badge.className = 'topo-pill' + (say === 'badge.demo' || say === 'badge.file' ? ' is-demo' : lost ? ' is-lost' : state ? ' mode-live' : '');
     badge.classList.toggle('hidden', Boolean(state && !state.source.found));
     setText(badge, T(say)); badge.title = say === 'badge.reading' ? '' : T(say + '.tip', { t: span(now - (realAt || startAt)) });
-    $('demo').classList.toggle('hidden', Boolean((demo && !localFileState) && WTLink.kind === 'none')); setText($('demo'), T(localFileState ? 'btn.file.off' : demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo || localFileState));
+    $('demo').classList.toggle('hidden', Boolean((demo && !localFileState && WTLink.kind === 'none') || (!demo && !localFileState && state && state.demo))); setText($('demo'), T(localFileState ? 'btn.file.off' : demo ? 'btn.demo.off' : 'btn.demo')); $('demo').classList.toggle('active', Boolean(demo || localFileState));
     if (!state) { empty(expired ? 'expired' : !lost ? 'reading' : WTLink.kind === 'remote' ? 'lost' : 'broken'); $('banner').className = 'status-banner'; setText($('now-text'), T(lost ? 'badge.lost' : 'empty.reading')); $('cards').classList.add('hidden'); $('turn').classList.add('hidden'); $('cost-pill').classList.add('hidden'); $('health-pill').classList.add('hidden'); $('panel-actions').classList.add('hidden'); renderObsHud({ working: 0, waiting: 0 }); return; }
     const tot = state.totals, at = lost ? realAt : now; // without new data the durations stop too
     if (focus && !state.sessions.some((s) => s.id === focus)) focus = '';

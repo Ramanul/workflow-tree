@@ -77,6 +77,16 @@ test('the example always says it is an example, starts busy, finishes and starts
   assert.strictEqual(most, 2); assert.strictEqual(least, 0);
 });
 
+test('the label above the tree never calls an example real', () => {
+  const { origin } = require('../ui/i18n'), example = demo.create(Date.now()).read(Date.now(), 'en');
+  assert.strictEqual(origin({ state: example }), 'badge.demo', 'started with --demo: it comes from the server, like real data');
+  assert.strictEqual(origin({ example: {}, state: example }), 'badge.demo');
+  assert.strictEqual(origin({ state: { demo: false } }), 'badge.live');
+  assert.strictEqual(origin({ state: { demo: false }, lost: true }), 'badge.lost');
+  assert.strictEqual(origin({ state: null }), 'badge.reading');
+  assert.strictEqual(origin({ file: {}, state: { demo: false } }), 'badge.file');
+});
+
 test('the app opens no connection of its own and loads nothing from the internet', () => {
   for (const f of OWN) {
     const urls = (read(f).match(/https?:\/\/[^\s'"`)]+/g) || []);

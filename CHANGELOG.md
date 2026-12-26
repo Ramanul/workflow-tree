@@ -8,7 +8,8 @@
 - Reading the changed files no longer updates git's own index file in your project.
 - Without a working graphics card the app now changes to the plain drawing by itself. Before, the 3D themes could keep two
   processor cores busy.
-- The last button of the top bar no longer falls outside a window narrower than about 1310 points.
+- The browser page started with `--demo` says that its sessions are made up. Before, its label said "Real data".
+- The buttons of the top bar stay inside the window at any width, also with the wider letters of Linux.
 - New descriptions: what each part of the screen does, what the computer needs and how much the app uses.
 - Privacy: session titles (which Claude Code may populate with the start of a prompt) are now masked by default in `/obs` (opt back in with `?titles=1`), stripped server-side in **On your phone**, and toggleable via **Hide titles** in the main window and Settings.
 - Positioning & CI: clarified Claude Code focus (`npx github:Ramanul/workflow-tree` first, explicit disclaimer for Claude Code 2.1.355), and expanded CI matrix to Node 20, 22, 24, and 26.

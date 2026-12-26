@@ -14,9 +14,9 @@ button { cursor: pointer; }
 .hidden { display: none !important; }
 .grow { flex: 1; }
 
-.titlebar { grid-area: head; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surf); border-bottom: 1px solid var(--line); }
-.app-title { flex: 0 1 auto; min-width: 7.6em; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; }
-.titlebar > :not(.app-title, .grow) { flex: none; } /* when room is short the line under the name gives way, never a button */
+.titlebar { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surf); border-bottom: 1px solid var(--line); }
+.app-title { flex: 999 1 7.6em; min-width: 7.6em; max-width: max-content; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; }
+.titlebar > :not(.app-title, .grow) { flex: none; } /* when room is short the line next to the name gives way first, then the buttons go on a second row: how wide the letters are differs from one system to another */
 .app-title small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--soft); }
 .topo-btn, .topo-pill, .sb-pill, .rtab, .titlebar select { border: 1px solid var(--line); border-radius: 99px; background: var(--bg); padding: 5px 13px; white-space: nowrap; }
 .topo-btn:hover, .rtab:hover, .sb-pill:hover { border-color: var(--accent); }
@@ -119,11 +119,11 @@ html[data-art] .lbl { background: radial-gradient(closest-side, color-mix(in srg
 
 /* ---------- narrow window or phone: one thing at a time ---------- */
 .only-narrow { display: none; }
-@media (max-width: 1160px) { .app-title small, .pick span { display: none; } .titlebar { flex-wrap: wrap; } }
+@media (max-width: 1160px) { .app-title small, .pick span { display: none; } }
 @media (max-width: 859px) {
   body { grid-template: "head" auto "ban" auto "tabs" auto "panel" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .only-narrow { display: block; }
-  .titlebar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+  .titlebar { padding: 8px 12px; gap: 8px; }
   .titlebar .grow { display: none; }
   .status-banner { padding: 8px 12px; gap: 6px 14px; }
   .right-tabs, .panel { border-left: 0; }
@@ -172,7 +172,7 @@ html[data-theme="lumina"] .fc-card.tone-running { border-left-color: var(--info)
 .toast.sev-alert { border-left-color: var(--fail); }
 
 body.is-sidebar { grid-template: "head" auto "ban" auto "tabs" auto "panel" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
-body.is-sidebar .titlebar { flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
+body.is-sidebar .titlebar { padding: 8px 10px; gap: 6px; }
 body.is-sidebar .titlebar .grow, body.is-sidebar .app-title small, body.is-sidebar .pick span { display: none; }
 body.is-sidebar .right-tabs, body.is-sidebar .panel { border-left: 0; }
 body.is-sidebar .only-narrow { display: block; }
