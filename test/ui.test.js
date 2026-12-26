@@ -77,6 +77,12 @@ test('the example always says it is an example, starts busy, finishes and starts
   assert.strictEqual(most, 2); assert.strictEqual(least, 0);
 });
 
+test('the online demo is made from the present code', () => {
+  const text = (...f) => fs.readFileSync(path.join(root, ...f), 'utf8').replace(/\r\n/g, '\n'), out = path.join(root, 'docs', 'demo');
+  for (const f of fs.readdirSync(out).filter((n) => /\.(js|css)$/.test(n))) assert.equal(text('docs', 'demo', f) === text('ui', f), true, f + ': run npm run build:web');
+  for (const f of fs.readdirSync(path.join(out, 'core'))) assert.equal(text('docs', 'demo', 'core', f) === text('core', f), true, 'core/' + f + ': run npm run build:web');
+});
+
 test('the label above the tree never calls an example real', () => {
   const { origin } = require('../ui/i18n'), example = demo.create(Date.now()).read(Date.now(), 'en');
   assert.strictEqual(origin({ state: example }), 'badge.demo', 'started with --demo: it comes from the server, like real data');

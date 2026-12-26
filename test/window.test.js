@@ -9,7 +9,7 @@ const { Script } = require('./helpers');
 
 const root = path.join(__dirname, '..'), packed = process.env.WT_APP;
 const electron = () => { try { return require('electron'); } catch { return ''; } };
-const skip = process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY ? 'no screen here' : false;
+const skip = typeof WebSocket === 'undefined' ? 'this test talks to the window over a WebSocket, which Node has from version 22' : process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY ? 'no screen here' : false;
 
 async function until(what, f, ms = 30000) {
   const end = Date.now() + ms; let last;

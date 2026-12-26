@@ -244,7 +244,9 @@
     if (h < 24) return m % 60 ? T('u.hm', { h, m: m % 60 }) : T('u.h', { n: h });
     return T('u.d', { n: Math.floor(h / 24) });
   }
+  // Where the sessions on screen come from. An example started with --demo arrives like real data, only its state says that it is one.
+  const origin = ({ file, example, lost, state }) => (file ? 'badge.file' : example ? 'badge.demo' : lost ? 'badge.lost' : !state ? 'badge.reading' : state.demo ? 'badge.demo' : 'badge.live');
   const clock = (at, sec) => new Date(at).toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', sec ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
 
-  return { TEXT, LANGS, T, set, pick, num, big, span, clock, get lang() { return lang; } };
+  return { TEXT, LANGS, T, set, pick, num, big, span, clock, origin, get lang() { return lang; } };
 }));
