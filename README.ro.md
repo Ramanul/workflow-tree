@@ -1,24 +1,30 @@
 # Workflow Tree
 
-**Vezi dintr-o privire care dintre sesiunile tale paralele Claude Code lucrează, care te așteaptă și care s-a blocat.**  
-Doar citire · local · zero dependențe runtime (CLI) · fără cont · fără telemetrie · MIT  
+**Care dintre sesiunile tale AI te așteaptă?**  
+Un singur ecran local, doar de citire, pentru sesiuni paralele Claude Code: vezi dintr-o privire care **lucrează**, care **a terminat sau îți cere aprobarea** (**Rândul tău**) și care **s-a blocat** (două sesiuni pe același fișier sau o buclă repetată Edit > Test eșuat).  
+Doar citire · local · 0 dependențe runtime (CLI) · fără cont · fără telemetrie · MIT  
 *Neoficial, neafiliat Anthropic. Testat cu Claude Code 2.1.355.*
 
-**[Încearcă-l în browser, fără să instalezi nimic](https://ramanul.github.io/workflow-tree/demo/)** · [Filmul de un minut și ghidul](https://ramanul.github.io/workflow-tree/ro.html)
+**[Încearcă demo-ul live în browser (fără instalare)](https://ramanul.github.io/workflow-tree/demo/?lang=ro)** · [Filmul de un minut și ghidul](https://ramanul.github.io/workflow-tree/ro.html) · [Read in English](README.md)
 
 [![Workflow Tree la lucru: un clic pe „Rândul tău” deschide sesiunea care te așteaptă](docs/film/loop.ro.gif)](https://ramanul.github.io/workflow-tree/ro.html)
 
-[npx github:Ramanul/workflow-tree (recomandat, 0 dependențe)](#cum-il-pornesti) · [Arhivă Windows (nesemnată, verifică mai jos)](#incredere) · [Read in English](README.md)
+### Încearcă-l în 3 pași
 
-Când ai mai multe sesiuni Claude Code pornite în același timp, e greu de știut care lucrează, care a terminat și care te
-așteaptă. Workflow Tree citește fișierele pe care Claude Code le ține deja pe calculatorul tău (`~/.claude` sau
-`CLAUDE_CONFIG_DIR`) și îți arată răspunsul pe un singur ecran. Doar privește: nu poate scrie într-o sesiune, nu o poate
-opri și nu poate aproba nimic.
+1. **Rulează o singură comandă** (Node.js 20+ și Git — 0 dependențe runtime, fără avertisment SmartScreen):
+   ```
+   npx github:Ramanul/workflow-tree
+   ```
+   *(Nu ai Claude Code instalat încă? Rulează `npx github:Ramanul/workflow-tree --demo` sau deschide [demo-ul în browser](https://ramanul.github.io/workflow-tree/demo/?lang=ro).)*
+2. **Trimite un mesaj în Claude Code** — Workflow Tree citește doar în mod citire `~/.claude` (sau `CLAUDE_CONFIG_DIR` / `--dir=<cale>`); sesiunea apare în arbore în câteva secunde.
+3. **Apasă _Rândul tău_** — sari direct la sesiunea care a terminat, ți-a pus o întrebare sau așteaptă aprobarea ta.
+
+*Preferi o fereastră separată pe Windows? [Descarcă arhiva portabilă (nesemnată)](#cum-il-pornesti) și [verifică suma de control și proveniența](#incredere).*
+
+Workflow Tree doar privește: nu poate scrie într-o sesiune, nu o poate opri și nu poate aproba nimic. Nu trebuie să știi programare ca să îl citești — pune cursorul pe orice nod din arbore pentru o explicație simplă.
 
 *Notă sinceră: aplicația este construită dirijând unelte AI (în principal Claude Code) și testând fiecare schimbare
 local. Toate testele, CI și arhitectura sunt publice în acest depozit.*
-
-Nu trebuie să știi programare ca să îl citești. Fiecare pas are o explicație simplă: pune cursorul pe el.
 
 ## Ce vezi pe ecran
 
@@ -156,7 +162,7 @@ se schimbă de fiecare dată. Pagina circulă necriptat în rețeaua ta, deci fo
 
 - **Doar citire pe disc:** citește fișierele de sesiune pe care Claude Code le ține deja pe calculator (`~/.claude` sau
   `CLAUDE_CONFIG_DIR`) și întreabă `git` doar pentru sesiunea pe care ai deschis-o. Nu modifică nimic în ele și nu
-  atinge fișierul index al lui `git`. Verificat prin testele `test/claude.test.js` (*„nothing on the disk is changed by
+  atinge fișierul index al lui `git`. Verificat prin testele `test/files.test.js` (*„nothing on the disk is changed by
   reading”*) și `test/git-stat.test.js` (*„reading the changes never writes in the project”*).
 - **Fără trafic spre internet:** fără cont, fără statistici, fără căutare de actualizări. Verificat prin
   `test/window.test.js` (*„the app opens no connection of its own and loads nothing from the internet”*).

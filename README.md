@@ -1,24 +1,30 @@
 # Workflow Tree
 
-**See which of your parallel Claude Code sessions is working, waiting for you, or stuck, at a glance.**  
-Read-only · local-only · zero runtime dependencies (CLI) · no account · no telemetry · MIT  
+**Which of your AI sessions is waiting for you?**  
+One local, read-only screen for parallel Claude Code sessions: see at a glance which one is **working**, which one **finished or needs your approval** (**Your turn**), and which one is **stuck** (two sessions editing the same file or a repeated Edit > Test failure).  
+Read-only · local-only · 0 runtime dependencies (CLI) · no account · no telemetry · MIT  
 *Unofficial, not affiliated with Anthropic. Tested with Claude Code 2.1.355.*
 
-**[Try it in your browser, nothing to install](https://ramanul.github.io/workflow-tree/demo/)** · [The one-minute film and the guide](https://ramanul.github.io/workflow-tree/)
+**[Try the live browser demo (nothing to install)](https://ramanul.github.io/workflow-tree/demo/)** · [One-minute film & guide](https://ramanul.github.io/workflow-tree/) · [Citește în română](README.ro.md)
 
 [![Workflow Tree in use: a click on “Your turn” opens the session that waits](docs/film/loop.en.gif)](https://ramanul.github.io/workflow-tree/)
 
-[npx github:Ramanul/workflow-tree (recommended, 0 deps)](#start-it) · [Windows zip (unsigned, verify below)](#trust) · [Citește în română](README.ro.md)
+### Try it in 3 steps
 
-When several Claude Code sessions run at once, it is hard to know which one works, which one finished and which one is
-waiting for you. Workflow Tree reads the files Claude Code already keeps on your computer (`~/.claude` or
-`CLAUDE_CONFIG_DIR`) and shows the answer on one screen. It only looks: it cannot write to a session, stop it or approve
-anything.
+1. **Run one command** (Node.js 20+ and Git — 0 runtime deps, no SmartScreen warning):
+   ```
+   npx github:Ramanul/workflow-tree
+   ```
+   *(No Claude Code installed yet? Run `npx github:Ramanul/workflow-tree --demo` or open the [browser demo](https://ramanul.github.io/workflow-tree/demo/).)*
+2. **Send a message in Claude Code** — Workflow Tree reads `~/.claude` (or `CLAUDE_CONFIG_DIR` / `--dir=<path>`) read-only; your session appears on the tree in a few seconds.
+3. **Click _Your turn_** — jump straight to any session that finished, asked a question, or waits for approval.
+
+*Prefer a standalone Windows window? [Download the portable zip (unsigned)](#start-it) and [verify checksum & provenance](#trust).*
+
+Workflow Tree only looks: it cannot write to a session, stop it or approve anything. You do not need to be a programmer to read it — point at any knot on the tree for a plain explanation.
 
 *Disclosure: built by directing AI coding tools (mostly Claude Code) and testing every change locally. The full test
 suite, CI, and architecture are public in this repository.*
-
-You do not need to be a programmer to read it. Every step has a plain explanation: point at it.
 
 ## What you see on the screen
 
@@ -148,7 +154,7 @@ changes every time. The page travels unencrypted inside your own network, so use
 ## Trust & how to verify
 
 - **Read-only on disk:** reads Claude Code session files (`~/.claude` or `CLAUDE_CONFIG_DIR`) and asks `git` only for the
-  changed files of the session you opened, without touching git's index. Verified by `test/claude.test.js` (*"nothing on
+  changed files of the session you opened, without touching git's index. Verified by `test/files.test.js` (*"nothing on
   the disk is changed by reading"*) and `test/git-stat.test.js` (*"reading the changes never writes in the project"*).
 - **No outbound network:** no account, no statistics, no update check. Verified by `test/window.test.js` (*"the app opens
   no connection of its own and loads nothing from the internet"*).
