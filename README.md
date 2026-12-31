@@ -1,5 +1,7 @@
 # Workflow Tree
 
+![License](https://img.shields.io/github/license/Ramanul/workflow-tree) ![Release](https://img.shields.io/github/v/release/Ramanul/workflow-tree) ![CI](https://img.shields.io/github/actions/workflow/status/Ramanul/workflow-tree/ci.yml)
+
 **Which of your AI sessions is waiting for you?**  
 One local, read-only screen for parallel Claude Code sessions: see at a glance which one is **working**, which one **finished or needs your approval** (**Your turn**), and which one is **stuck** (two sessions editing the same file or a repeated Edit > Test failure).  
 Read-only · local-only · 0 runtime dependencies (CLI) · no account · no telemetry · MIT  
